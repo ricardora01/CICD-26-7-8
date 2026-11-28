@@ -60,6 +60,64 @@ class Equipo1ApiTest extends TestCase
             ->assertJsonPath('exposure_risk_difference', 0);
     }
 
+    public function test_api_distinguishes_control_coverage_from_weighted_reduction(): void
+    {
+        $this->postJson(self::ENDPOINT, $this->validPayload())
+            ->assertOk()
+            ->assertJsonPath('active_controls', 2)
+            ->assertJsonPath('inactive_controls', 3)
+            ->assertJsonPath('control_coverage_percentage', 40)
+            ->assertJsonPath('risk_reduction_percentage', 25);
+    }
+
+    public function test_api_reports_full_coverage_when_all_controls_are_enabled(): void
+    {
+        $data = array_replace($this->validPayload(), [
+            'mfa_enabled' => true,
+            'patches_updated' => true,
+            'monitoring_enabled' => true,
+        ]);
+
+        $this->postJson(self::ENDPOINT, $data)
+            ->assertOk()
+            ->assertJsonPath('active_controls', 5)
+            ->assertJsonPath('inactive_controls', 0)
+            ->assertJsonPath('control_coverage_percentage', 100)
+            ->assertJsonPath('risk_reduction_percentage', 70);
+    }
+
+    public function test_api_reports_zero_coverage_on_both_sides_of_the_low_risk_boundary(): void
+    {
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'server',
+            'criticality' => 3,
+            'probability' => 5,
+            'impact' => 1,
+            'internet_exposed' => false,
+            'encryption_enabled' => false,
+            'backups_enabled' => false,
+        ]);
+
+        $this->postJson(self::ENDPOINT, $data)
+            ->assertOk()
+            ->assertJsonPath('active_controls', 0)
+            ->assertJsonPath('inactive_controls', 5)
+            ->assertJsonPath('control_coverage_percentage', 0)
+            ->assertJsonPath('residual_risk', 15)
+            ->assertJsonPath('risk_level', 'BAJO');
+
+        $this->postJson(self::ENDPOINT, array_replace($data, [
+            'criticality' => 4,
+            'probability' => 4,
+        ]))
+            ->assertOk()
+            ->assertJsonPath('active_controls', 0)
+            ->assertJsonPath('inactive_controls', 5)
+            ->assertJsonPath('control_coverage_percentage', 0)
+            ->assertJsonPath('residual_risk', 16)
+            ->assertJsonPath('risk_level', 'MODERADO');
+    }
+
     public function test_api_rejects_a_numeric_string(): void
     {
         $payload = $this->validPayload();

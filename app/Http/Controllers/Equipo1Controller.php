@@ -272,6 +272,22 @@ class Equipo1Controller extends Controller
 
     /**
      * @param  RiskInput  $data
+     */
+    public function countActiveControls(array $data): int
+    {
+        $activeControls = 0;
+
+        foreach (array_keys(self::CONTROL_WEIGHTS) as $control) {
+            if ($data[$control]) {
+                $activeControls++;
+            }
+        }
+
+        return $activeControls;
+    }
+
+    /**
+     * @param  RiskInput  $data
      * @return array<string, mixed>
      */
     public function assess(array $data): array
@@ -280,6 +296,8 @@ class Equipo1Controller extends Controller
         $adjustedTenths = $this->calculateExposure($initialRisk, $data['internet_exposed']);
         $reduction = $this->calculateReduction($data);
         $residualRisk = $this->calculateResidualRisk($adjustedTenths, $reduction);
+        $activeControls = $this->countActiveControls($data);
+        $totalControls = count(self::CONTROL_WEIGHTS);
         $internalResidualRisk = $this->calculateInternalRisk($initialRisk, $reduction);
         $conditions = $this->detectCriticalConditions($data);
         $level = $this->classifyRisk($residualRisk, $conditions['minimum_level']);
@@ -295,6 +313,9 @@ class Equipo1Controller extends Controller
             'asset_type' => $data['asset_type'],
             'initial_risk' => $initialRisk,
             'adjusted_risk' => $adjustedTenths / 10,
+            'active_controls' => $activeControls,
+            'inactive_controls' => $totalControls - $activeControls,
+            'control_coverage_percentage' => intdiv($activeControls * 100, $totalControls),
             'risk_reduction_percentage' => $reduction,
             'residual_risk' => $residualRisk,
             'internal_residual_risk' => $internalResidualRisk,
