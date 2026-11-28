@@ -129,7 +129,7 @@ class Equipo3Controller extends Controller
      */
     private function calcularFatiga(array $segments): float
     {
-        // Más de 2 escalas = 3 o más vuelos
+        // 3 o más vuelos (2 o más escalas) = cargo fijo por fatiga
         return (count($segments) >= 3) ? 1000.00 : 0.00;
     }
 }
