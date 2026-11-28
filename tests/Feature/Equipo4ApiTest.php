@@ -91,6 +91,33 @@ class Equipo4ApiTest extends TestCase
 
     // === SECCION INTEGRANTE 2 (23150315) ===
 
+    public function test_alumno_excelente_con_beca_puede_inscribir_42_creditos_y_cumple_tramites(): void
+    {
+        $this->postJson($this->endpoint, $this->payloadValido([
+            'promedio_anterior' => 94.0,
+            'materias_reprobadas' => 0,
+            'creditos_acumulados' => 210,
+            'creditos_solicitados' => 42,
+            'asistencia_porcentaje' => 95.0,
+            'tiene_beca' => true,
+            'tiene_adeudo' => false,
+            'ingles_aprobado' => true,
+        ]))
+            ->assertOk()
+            ->assertExactJson([
+                'autorizado' => true,
+                'motivo' => 'Reinscripción autorizada.',
+                'detalle_academico' => [
+                    'carga_maxima_permitida' => 42,
+                    'creditos_solicitados' => 42,
+                    'conserva_beca' => true,
+                    'cuota_semestral' => 1750.0,
+                    'servicio_social_disponible' => true,
+                    'residencias_disponibles' => true,
+                ],
+            ]);
+    }
+
     // === SECCION INTEGRANTE 3 (23150304) ===
 
     // === SECCION INTEGRANTE 4 (23150313) ===
