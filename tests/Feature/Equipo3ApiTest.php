@@ -231,4 +231,72 @@ class Equipo3ApiTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['segments']);
     }
+
+    // =====================================================================
+    // Pruebas de Sara Elizabeth GH(22151232)
+    // Módulo: Validaciones de entrada ($request->validate) - Errores 422
+    // =====================================================================
+
+    /**
+     * funciones con 22151232 para evitar colisiones
+     * esta etiqueta de return le indica a PHPStan qué tipos de datos contiene el arreglo.
+     *
+     * @return array<string, mixed>
+     */
+    private function payloadValido22151232(): array
+    {
+        $salida = now()->addDays(10)->setTime(9, 0);
+
+        return [
+            'passenger_class' => 'Economy',
+            'segments' => [
+                [
+                    'origin' => 'MEX',
+                    'destination' => 'CUN',
+                    'departure_time' => $salida->format('Y-m-d H:i:s'),
+                    'arrival_time' => $salida->copy()->addHours(2)->format('Y-m-d H:i:s'),
+                    'type' => 'National',
+                ],
+            ],
+            'baggage' => [
+                ['weight_kg' => 15],
+            ],
+        ];
+    }
+
+    public function test_rechaza_json_sin_passenger_class_con_422(): void
+    {
+        $payload = $this->payloadValido22151232();
+        unset($payload['passenger_class']);
+
+        $response = $this->postJson('/api/equipo-3/validar-vuelo', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['passenger_class'])
+            ->assertJsonMissingPath('data');
+    }
+
+    public function test_rechaza_fecha_con_formato_incorrecto_con_422(): void
+    {
+        $payload = $this->payloadValido22151232();
+        $payload['segments'][0]['departure_time'] = '15/12/2026';
+
+        $response = $this->postJson('/api/equipo-3/validar-vuelo', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['segments.0.departure_time'])
+            ->assertJsonMissingPath('data');
+    }
+
+    public function test_rechaza_valor_de_type_no_permitido_con_422(): void
+    {
+        $payload = $this->payloadValido22151232();
+        $payload['segments'][0]['type'] = 'Charter';
+
+        $response = $this->postJson('/api/equipo-3/validar-vuelo', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['segments.0.type'])
+            ->assertJsonMissingPath('data');
+    }
 }
