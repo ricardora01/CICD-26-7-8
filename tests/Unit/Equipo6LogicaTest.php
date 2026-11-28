@@ -93,8 +93,25 @@ class Equipo6LogicaTest extends TestCase
 
     // ==================================================================
     // INTEGRANTE 4: Gabriel Porto Camarillo (@porto2315)
-    // Matrícula: ________
+    // Matrícula: 23150371
     // Pega tus pruebas debajo de esta línea.
+    // [Límite] Redondeo de la calificación final
+    public function test_calificacion_final_se_redondea_al_entero_mas_cercano(): void
+    {
+        $arriba = $this->controller->evaluar([
+            ['calificacion' => 94.5, 'ponderacion' => 100],
+        ]);
+
+        $abajo = $this->controller->evaluar([
+            ['calificacion' => 74.49, 'ponderacion' => 100],
+        ]);
+
+        $this->assertSame(95, $arriba['calificacion_final']);
+        $this->assertSame('Excelente', $arriba['nivel_desempeno']);
+
+        $this->assertSame(74, $abajo['calificacion_final']);
+        $this->assertSame('Suficiente', $abajo['nivel_desempeno']);
+    }
 
     // Fin de las pruebas del integrante 4.
     // ==================================================================
