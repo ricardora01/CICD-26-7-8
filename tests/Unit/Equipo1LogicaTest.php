@@ -36,6 +36,36 @@ class Equipo1LogicaTest extends TestCase
         $this->assertSame(125, $controller->calculateInternalRisk(125, 0));
     }
 
+    public function test_it_counts_zero_active_controls_even_when_exposed(): void
+    {
+        $controller = new Equipo1Controller;
+        $data = array_replace($this->riskPayload(), [
+            'encryption_enabled' => false,
+            'backups_enabled' => false,
+        ]);
+
+        $this->assertSame(0, $controller->countActiveControls($data));
+    }
+
+    public function test_it_counts_only_the_active_security_controls(): void
+    {
+        $controller = new Equipo1Controller;
+
+        $this->assertSame(2, $controller->countActiveControls($this->riskPayload()));
+    }
+
+    public function test_it_counts_all_five_controls_when_enabled(): void
+    {
+        $controller = new Equipo1Controller;
+        $data = array_replace($this->riskPayload(), [
+            'mfa_enabled' => true,
+            'patches_updated' => true,
+            'monitoring_enabled' => true,
+        ]);
+
+        $this->assertSame(5, $controller->countActiveControls($data));
+    }
+
     private function riskPayload(): array
     {
         return [
