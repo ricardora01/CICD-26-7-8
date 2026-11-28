@@ -168,4 +168,67 @@ class Equipo3ApiTest extends TestCase
         $response->assertJsonMissingPath('trace');
         $response->assertJsonMissingPath('data');
     }
+
+    // =====================================================================
+    // Pruebas de 21151097
+    // Módulo 3: Cargo por fatiga (calcularFatiga) y límites de segments
+    // =====================================================================
+
+    /**
+     * Arma N vuelos nacionales encadenados con 3 h de escala, para que
+     * siempre pasen las reglas de conexión y solo se evalúe la fatiga.
+     */
+    private function payloadFatiga21151097(int $cantidad): array
+    {
+        $aeropuertos = ['MEX', 'GDL', 'MTY', 'CUN', 'TIJ', 'MID'];
+        $inicio = now()->addDays(10)->setTime(8, 0);
+        $segments = [];
+
+        for ($i = 0; $i < $cantidad; $i++) {
+            $salida = $inicio->copy()->addHours($i * 5);
+            $segments[] = [
+                'origin' => $aeropuertos[$i],
+                'destination' => $aeropuertos[$i + 1],
+                'departure_time' => $salida->format('Y-m-d H:i:s'),
+                'arrival_time' => $salida->copy()->addHours(2)->format('Y-m-d H:i:s'),
+                'type' => 'National',
+            ];
+        }
+
+        return ['passenger_class' => 'Economy', 'segments' => $segments, 'baggage' => []];
+    }
+
+    public function test_fatiga_dos_vuelos_no_cobra(): void
+    {
+        $this->postJson('/api/equipo-3/validar-vuelo', $this->payloadFatiga21151097(2))
+            ->assertStatus(200)
+            ->assertJsonPath('data.total_layovers', 1)
+            ->assertJsonPath('data.additional_charges', 0);
+    }
+
+    public function test_fatiga_tres_vuelos_cobra_exactamente_1000(): void
+    {
+        $this->postJson('/api/equipo-3/validar-vuelo', $this->payloadFatiga21151097(3))
+            ->assertStatus(200)
+            ->assertJsonPath('data.total_layovers', 2)
+            ->assertJsonPath('data.additional_charges', 1000)
+            ->assertJsonPath('data.total_to_pay', 1000);
+    }
+
+    public function test_fatiga_cuatro_vuelos_sigue_cobrando_solo_1000(): void
+    {
+        $this->postJson('/api/equipo-3/validar-vuelo', $this->payloadFatiga21151097(4))
+            ->assertStatus(200)
+            ->assertJsonPath('data.additional_charges', 1000);
+    }
+
+    public function test_fatiga_segments_vacio_devuelve_422(): void
+    {
+        $payload = $this->payloadFatiga21151097(2);
+        $payload['segments'] = [];
+
+        $this->postJson('/api/equipo-3/validar-vuelo', $payload)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['segments']);
+    }
 }
