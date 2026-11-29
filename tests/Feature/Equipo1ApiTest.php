@@ -113,4 +113,50 @@ class Equipo1ApiTest extends TestCase
             ->assertJsonPath('initial_risk', 1)
             ->assertJsonPath('adjusted_risk', 1);
     }
+
+    // Prueba funcional 1: evaluación del riesgo sin controles de seguridad.
+    public function test_api_returns_unreduced_risk_without_controls(): void
+    {
+        // Preparar un servidor interno sin controles de seguridad.
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'server',
+            'criticality' => 3,
+            'probability' => 3,
+            'impact' => 3,
+            'internet_exposed' => false,
+            'mfa_enabled' => false,
+            'encryption_enabled' => false,
+            'patches_updated' => false,
+            'backups_enabled' => false,
+            'monitoring_enabled' => false,
+        ]);
+
+        // Enviar la solicitud y comprobar la respuesta de la API.
+        $this->postJson(self::ENDPOINT, $data)->assertOk()
+            ->assertJsonPath('risk_reduction_percentage', 0)
+            ->assertJsonPath('residual_risk', 27);
+    }
+
+    // Prueba funcional 2: combinación de controles de seguridad.
+    public function test_api_applies_combined_control_weights(): void
+    {
+        // Preparar un servidor con cifrado y parches activos.
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'server',
+            'criticality' => 3,
+            'probability' => 3,
+            'impact' => 3,
+            'internet_exposed' => false,
+            'mfa_enabled' => false,
+            'encryption_enabled' => true,
+            'patches_updated' => true,
+            'backups_enabled' => false,
+            'monitoring_enabled' => false,
+        ]);
+
+        // Comprobar una reducción del 35 % y un riesgo residual de 18.
+        $this->postJson(self::ENDPOINT, $data)->assertOk()
+            ->assertJsonPath('risk_reduction_percentage', 35)
+            ->assertJsonPath('residual_risk', 18);
+    }
 }
