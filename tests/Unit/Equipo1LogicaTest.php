@@ -235,4 +235,28 @@ class Equipo1LogicaTest extends TestCase
         ], $result['missing_controls']);
         $this->assertCount(3, $result['recommendations']);
     }
+
+    public function test_validation_accepts_complete_valid_payload(): void
+    {
+        $controller = new Equipo1Controller;
+        $this->assertSame([], $controller->validateInput($this->riskPayload()));
+    }
+
+    public function test_validation_rejects_invalid_and_unknown_fields(): void
+    {
+        $controller = new Equipo1Controller;
+        $data = array_replace($this->riskPayload(), [
+            'criticality' => '5',
+            'probability' => 6,
+            'mfa_enabled' => 1,
+            'extra' => true,
+        ]);
+        unset($data['impact']);
+        $errors = $controller->validateInput($data);
+        $this->assertArrayHasKey('criticality', $errors);
+        $this->assertArrayHasKey('probability', $errors);
+        $this->assertArrayHasKey('mfa_enabled', $errors);
+        $this->assertArrayHasKey('unknown_fields', $errors);
+        $this->assertArrayHasKey('impact', $errors);
+    }
 }

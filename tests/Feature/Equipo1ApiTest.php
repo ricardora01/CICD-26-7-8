@@ -92,7 +92,9 @@ class Equipo1ApiTest extends TestCase
     {
         $data = array_replace($this->validPayload(), [
             'asset_type' => 'server',
-            'criticality' => 5, 'probability' => 5, 'impact' => 5,
+            'criticality' => 5,
+            'probability' => 5,
+            'impact' => 5,
             'internet_exposed' => true,
         ]);
 
@@ -105,7 +107,9 @@ class Equipo1ApiTest extends TestCase
     {
         $data = array_replace($this->validPayload(), [
             'asset_type' => 'server',
-            'criticality' => 1, 'probability' => 1, 'impact' => 1,
+            'criticality' => 1,
+            'probability' => 1,
+            'impact' => 1,
             'internet_exposed' => false,
         ]);
 
@@ -164,10 +168,14 @@ class Equipo1ApiTest extends TestCase
     {
         $data = array_replace($this->validPayload(), [
             'asset_type' => 'server',
-            'criticality' => 4, 'probability' => 4, 'impact' => 1,
+            'criticality' => 4,
+            'probability' => 4,
+            'impact' => 1,
             'internet_exposed' => false,
-            'mfa_enabled' => false, 'encryption_enabled' => false,
-            'patches_updated' => false, 'backups_enabled' => false,
+            'mfa_enabled' => false,
+            'encryption_enabled' => false,
+            'patches_updated' => false,
+            'backups_enabled' => false,
             'monitoring_enabled' => false,
         ]);
         $this->postJson(self::ENDPOINT, $data)->assertOk()
@@ -180,10 +188,14 @@ class Equipo1ApiTest extends TestCase
     {
         $data = array_replace($this->validPayload(), [
             'asset_type' => 'database',
-            'criticality' => 4, 'probability' => 1, 'impact' => 1,
+            'criticality' => 4,
+            'probability' => 1,
+            'impact' => 1,
             'internet_exposed' => false,
-            'mfa_enabled' => false, 'encryption_enabled' => false,
-            'patches_updated' => false, 'backups_enabled' => false,
+            'mfa_enabled' => false,
+            'encryption_enabled' => false,
+            'patches_updated' => false,
+            'backups_enabled' => false,
             'monitoring_enabled' => false,
         ]);
         $this->postJson(self::ENDPOINT, $data)->assertOk()
@@ -234,5 +246,59 @@ class Equipo1ApiTest extends TestCase
             ->assertJsonPath('recommendations.0', 'Implementar cifrado de información.')
             ->assertJsonPath('recommendations.1', 'Implementar monitoreo de seguridad.')
             ->assertJsonCount(2, 'recommendations');
+    }
+
+    public function test_api_rejects_invalid_field_values(): void
+    {
+        $data = array_replace($this->validPayload(), [
+            'criticality' => '5',
+            'impact' => 0,
+            'monitoring_enabled' => 'true',
+            'extra' => true,
+        ]);
+        $this->postJson(self::ENDPOINT, $data)->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonStructure(['errors' => [
+                'criticality',
+                'impact',
+                'monitoring_enabled',
+                'unknown_fields',
+            ]])
+            ->assertJsonMissingPath('trace');
+    }
+
+    public function test_api_rejects_malformed_json(): void
+    {
+        $this->call('POST', self::ENDPOINT, [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+        ], '{"asset_type":')->assertStatus(400)
+            ->assertJsonPath('success', false)
+            ->assertJsonMissingPath('trace');
+    }
+
+    public function test_api_rejects_non_json_content_type(): void
+    {
+        $this->call('POST', self::ENDPOINT, [], [], [], [
+            'CONTENT_TYPE' => 'text/plain',
+            'HTTP_ACCEPT' => 'application/json',
+        ], 'texto')->assertStatus(415)
+            ->assertJsonPath('success', false);
+    }
+
+    public function test_api_rejects_oversized_json_body(): void
+    {
+        $this->postJson(self::ENDPOINT, [
+            'extra' => str_repeat('a', 4097),
+        ])->assertStatus(413)
+            ->assertJsonPath('success', false);
+    }
+
+    public function test_api_rejects_query_parameters_and_array_root(): void
+    {
+        $this->postJson(self::ENDPOINT.'?extra=1', $this->validPayload())
+            ->assertStatus(422)->assertJsonPath('success', false);
+        $this->postJson(self::ENDPOINT, [1, 2])
+            ->assertStatus(422)->assertJsonPath('success', false);
     }
 }
