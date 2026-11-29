@@ -239,4 +239,65 @@ class Equipo2LogicaTest extends TestCase
 
         $this->assertSame('ADECUADO', $resultado['dictamen']);
     }
+
+    // ======================================================
+    // PRUEBAS DE LEONHARD CHAVARRIA
+    // Matrícula: 23150350
+    // Pruebas realizadas (cómo se arma el dictamen):
+    //  1. Un requisito no solicitado no aparece en el resultado
+    //  2. Si fallan varios requisitos se devuelven todos los motivos
+    //  3. Proyector y accesibilidad disponibles aparecen como cumplidos
+    // ======================================================
+
+    // Comprueba que un requisito que la actividad no pide no se reporte:
+    // aunque el espacio tenga proyector, no debe aparecer ningún mensaje
+    // de proyector ni en cumplidos ni en faltantes.
+    public function test_un_requisito_no_solicitado_no_aparece_en_el_resultado(): void
+    {
+        $resultado = $this->evaluar($this->datos([
+            'requiere_proyector' => false,
+            'espacio' => ['tiene_proyector' => true],
+        ]));
+
+        $mensajes = implode(' ', array_merge(
+            $resultado['requisitos_cumplidos'],
+            $resultado['requisitos_faltantes']
+        ));
+
+        $this->assertSame('ADECUADO', $resultado['dictamen']);
+        $this->assertStringNotContainsString('proyector', $mensajes);
+    }
+
+    // Comprueba que, si fallan varios requisitos a la vez, se devuelvan
+    // todos los motivos y no solo el primero.
+    public function test_cuando_fallan_varios_requisitos_se_devuelven_todos_los_motivos(): void
+    {
+        $resultado = $this->evaluar($this->datos([
+            'personas' => 61,
+            'requiere_proyector' => true,
+            'requiere_computadoras' => true,
+            'requiere_accesibilidad' => true,
+            'espacio' => ['capacidad' => 50],
+        ]));
+
+        $this->assertSame('NO_ADECUADO', $resultado['dictamen']);
+        $this->assertSame([], $resultado['requisitos_cumplidos']);
+        $this->assertCount(6, $resultado['requisitos_faltantes']);
+    }
+
+    // Comprueba que el proyector y la accesibilidad, cuando se piden
+    // y el espacio los tiene, aparezcan como requisitos cumplidos.
+    public function test_proyector_y_accesibilidad_disponibles_aparecen_como_cumplidos(): void
+    {
+        $resultado = $this->evaluar($this->datos([
+            'requiere_proyector' => true,
+            'requiere_accesibilidad' => true,
+            'espacio' => ['tiene_proyector' => true, 'es_accesible' => true],
+        ]));
+
+        $this->assertSame('ADECUADO', $resultado['dictamen']);
+        $this->assertContains('Cuenta con proyector.', $resultado['requisitos_cumplidos']);
+        $this->assertContains('El espacio es accesible.', $resultado['requisitos_cumplidos']);
+        $this->assertSame([], $resultado['requisitos_faltantes']);
+    }
 }
