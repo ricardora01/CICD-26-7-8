@@ -464,4 +464,91 @@ class Equipo3ApiTest extends TestCase
             ->assertJsonMissingPath('file')
             ->assertDontSee('Undefined'); // No debe filtrar el error real de PHP
     }
+    // ===== MÓDULO 2: EQUIPAJE (calcularEquipaje) =====
+
+    /**
+     * Payload válido con UN solo vuelo nacional en el futuro.
+     * Un solo vuelo = sin conexiones ni cargo de fatiga, así total_to_pay = costo de equipaje.
+     */
+    private function payloadEquipaje(array $maletas, string $clase = 'Economy'): array
+    {
+        $salida = now()->addDays(10)->setTime(8, 0, 0);
+        $llegada = $salida->copy()->addHours(2);
+
+        return [
+            'passenger_class' => $clase,
+            'segments' => [
+                [
+                    'origin' => 'MEX',
+                    'destination' => 'CUN',
+                    'departure_time' => $salida->format('Y-m-d H:i:s'),
+                    'arrival_time' => $llegada->format('Y-m-d H:i:s'),
+                    'type' => 'National',
+                ],
+            ],
+            'baggage' => $maletas,
+        ];
+    }
+
+    public function test_primera_maleta_de_23kg_es_gratis(): void
+    {
+        $response = $this->postJson('/api/equipo-3/validar-vuelo', $this->payloadEquipaje([
+            ['weight_kg' => 23],
+        ]));
+
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.baggage_breakdown.0.reason', 'Incluida (Maleta gratis)');
+
+        $this->assertEquals(0, $response->json('data.baggage_breakdown.0.cost'));
+        $this->assertEquals(0, $response->json('data.additional_charges'));
+        $this->assertEquals(0, $response->json('data.total_to_pay'));
+    }
+
+    public function test_maleta_de_24_5kg_cobra_excedente_exacto(): void
+    {
+        $response = $this->postJson('/api/equipo-3/validar-vuelo', $this->payloadEquipaje([
+            ['weight_kg' => 24.5],
+        ]));
+
+        $response->assertStatus(200);
+
+        // ceil(24.5 - 23) = ceil(1.5) = 2 kg  ->  2 * 150 = 300 (no 225)
+        $this->assertEquals(300, $response->json('data.baggage_breakdown.0.cost'));
+        $this->assertEquals(300, $response->json('data.total_to_pay'));
+        $this->assertStringContainsString(
+            'Exceso de peso (2kg)',
+            $response->json('data.baggage_breakdown.0.reason')
+        );
+    }
+
+    public function test_segunda_maleta_en_economy_cobra_800(): void
+    {
+        $response = $this->postJson('/api/equipo-3/validar-vuelo', $this->payloadEquipaje([
+            ['weight_kg' => 20],
+            ['weight_kg' => 20],
+        ], 'Economy'));
+
+        $response->assertStatus(200)
+            ->assertJsonCount(2, 'data.baggage_breakdown')
+            ->assertJsonPath('data.baggage_breakdown.1.bag_index', 2)
+            ->assertJsonPath('data.baggage_breakdown.1.reason', 'Cobro por maleta extra ($800)');
+
+        $this->assertEquals(0, $response->json('data.baggage_breakdown.0.cost'));
+        $this->assertEquals(800, $response->json('data.baggage_breakdown.1.cost'));
+        $this->assertEquals(800, $response->json('data.total_to_pay'));
+    }
+
+    // Extra para la exposición: misma cantidad de maletas, otra clase
+    public function test_executive_tiene_3_maletas_gratis(): void
+    {
+        $response = $this->postJson('/api/equipo-3/validar-vuelo', $this->payloadEquipaje([
+            ['weight_kg' => 20],
+            ['weight_kg' => 20],
+            ['weight_kg' => 20],
+        ], 'Executive'));
+
+        $response->assertStatus(200);
+        $this->assertEquals(0, $response->json('data.total_to_pay'));
+    }
 }
