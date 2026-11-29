@@ -37,4 +37,86 @@ class Equipo1LogicaTest extends TestCase
             'monitoring_enabled' => false,
         ];
     }
+
+    public function test_mitigation_simulates_missing_controls(): void
+    {
+        // Crear una instancia del controlador.
+        $controller = new Equipo1Controller;
+
+        // Obtener los datos del escenario de riesgo crítico.
+        $data = $this->riskPayload();
+
+        // Ejecutar la simulación con un riesgo actual de 90.
+        $result = $controller->simulateMitigation($data, 90);
+
+        // Comprobar todos los resultados de la simulación.
+        $this->assertSame([
+            'current_risk' => 90,
+            'projected_risk' => 36,
+            'risk_difference' => 54,
+            'projected_level' => 'ALTO',
+        ], $result);
+    }
+
+    public function test_mitigation_preserves_risk_with_all_controls(): void
+    {
+        $controller = new Equipo1Controller;
+
+        // Crear un escenario con todos los controles activos.
+        $data = array_replace($this->riskPayload(), [
+            'asset_type' => 'server',
+            'criticality' => 2,
+            'probability' => 2,
+            'impact' => 2,
+            'internet_exposed' => false,
+            'mfa_enabled' => true,
+            'encryption_enabled' => true,
+            'patches_updated' => true,
+            'backups_enabled' => true,
+            'monitoring_enabled' => true,
+        ]);
+
+        // Ejecutar la simulación.
+        $result = $controller->simulateMitigation($data, 3);
+
+        // El riesgo no debe disminuir nuevamente.
+        $this->assertSame([
+            'current_risk' => 3,
+            'projected_risk' => 3,
+            'risk_difference' => 0,
+            'projected_level' => 'BAJO',
+        ], $result);
+    }
+
+    public function test_mitigation_recalculates_critical_conditions(): void
+    {
+        $controller = new Equipo1Controller;
+
+        // Preparar una aplicación web expuesta y sin MFA ni parches.
+        $data = array_replace($this->riskPayload(), [
+            'asset_type' => 'web_app',
+            'criticality' => 2,
+            'probability' => 1,
+            'impact' => 1,
+            'internet_exposed' => true,
+            'mfa_enabled' => false,
+            'patches_updated' => false,
+        ]);
+
+        // Comprobar que inicialmente existe una condición crítica.
+        $conditions = $controller->detectCriticalConditions($data);
+
+        $this->assertSame(3, $conditions['minimum_level']);
+
+        // Simular la implementación de todos los controles.
+        $result = $controller->simulateMitigation($data, 2);
+
+        // Comprobar que la clasificación proyectada disminuye.
+        $this->assertSame([
+            'current_risk' => 2,
+            'projected_risk' => 1,
+            'risk_difference' => 1,
+            'projected_level' => 'BAJO',
+        ], $result);
+    }
 }

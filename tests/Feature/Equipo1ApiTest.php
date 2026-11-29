@@ -42,4 +42,49 @@ class Equipo1ApiTest extends TestCase
             'monitoring_enabled' => false,
         ];
     }
+
+    public function test_api_returns_mitigation_simulation(): void
+    {
+        // Enviar una solicitud POST con datos válidos.
+        $response = $this->postJson(
+            self::ENDPOINT,
+            $this->validPayload()
+        );
+
+        // Comprobar el código HTTP y los resultados.
+        $response->assertOk()
+            ->assertJsonPath('residual_risk', 90)
+            ->assertJsonPath('mitigation_simulation.current_risk', 90)
+            ->assertJsonPath('mitigation_simulation.projected_risk', 36)
+            ->assertJsonPath('mitigation_simulation.risk_difference', 54)
+            ->assertJsonPath('mitigation_simulation.projected_level', 'ALTO');
+    }
+
+    public function test_api_reports_no_additional_mitigation(): void
+    {
+        // Preparar un servidor con todos los controles activos.
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'server',
+            'criticality' => 2,
+            'probability' => 2,
+            'impact' => 2,
+            'internet_exposed' => false,
+            'mfa_enabled' => true,
+            'encryption_enabled' => true,
+            'patches_updated' => true,
+            'backups_enabled' => true,
+            'monitoring_enabled' => true,
+        ]);
+
+        // Enviar los datos a la API.
+        $response = $this->postJson(self::ENDPOINT, $data);
+
+        // Comprobar que no exista una reducción adicional.
+        $response->assertOk()
+            ->assertJsonPath('residual_risk', 3)
+            ->assertJsonPath('mitigation_simulation.current_risk', 3)
+            ->assertJsonPath('mitigation_simulation.projected_risk', 3)
+            ->assertJsonPath('mitigation_simulation.risk_difference', 0)
+            ->assertJsonPath('mitigation_simulation.projected_level', 'BAJO');
+    }
 }
