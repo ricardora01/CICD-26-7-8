@@ -239,4 +239,52 @@ class Equipo2LogicaTest extends TestCase
 
         $this->assertSame('ADECUADO', $resultado['dictamen']);
     }
+
+    // Requisito no solicitado
+    public function test_un_requisito_no_solicitado_no_aparece_en_el_resultado(): void
+    {
+        $resultado = $this->evaluar($this->datos([
+            'requiere_proyector' => false,
+            'espacio' => ['tiene_proyector' => true],
+        ]));
+
+        $mensajes = implode(' ', array_merge(
+            $resultado['requisitos_cumplidos'],
+            $resultado['requisitos_faltantes']
+        ));
+
+        $this->assertSame('ADECUADO', $resultado['dictamen']);
+        $this->assertStringNotContainsString('proyector', $mensajes);
+    }
+
+    // Varios requisitos fallidos
+    public function test_cuando_fallan_varios_requisitos_se_devuelven_todos_los_motivos(): void
+    {
+        $resultado = $this->evaluar($this->datos([
+            'personas' => 61,
+            'requiere_proyector' => true,
+            'requiere_computadoras' => true,
+            'requiere_accesibilidad' => true,
+            'espacio' => ['capacidad' => 50],
+        ]));
+
+        $this->assertSame('NO_ADECUADO', $resultado['dictamen']);
+        $this->assertSame([], $resultado['requisitos_cumplidos']);
+        $this->assertCount(6, $resultado['requisitos_faltantes']);
+    }
+
+    // Requisitos cumplidos
+    public function test_proyector_y_accesibilidad_disponibles_aparecen_como_cumplidos(): void
+    {
+        $resultado = $this->evaluar($this->datos([
+            'requiere_proyector' => true,
+            'requiere_accesibilidad' => true,
+            'espacio' => ['tiene_proyector' => true, 'es_accesible' => true],
+        ]));
+
+        $this->assertSame('ADECUADO', $resultado['dictamen']);
+        $this->assertContains('Cuenta con proyector.', $resultado['requisitos_cumplidos']);
+        $this->assertContains('El espacio es accesible.', $resultado['requisitos_cumplidos']);
+        $this->assertSame([], $resultado['requisitos_faltantes']);
+    }
 }
