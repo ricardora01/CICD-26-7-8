@@ -182,4 +182,22 @@ class Equipo1LogicaTest extends TestCase
         // Sin reducción: el riesgo permanece en 8.
         $this->assertSame(8, $controller->calculateResidualRisk(80, 0));
     }
+
+    public function test_risk_classification_at_all_boundaries(): void
+    {
+        $controller = new Equipo1Controller;
+        $this->assertSame('BAJO', $controller->classifyRisk(15));
+        $this->assertSame('MODERADO', $controller->classifyRisk(16));
+        $this->assertSame('MODERADO', $controller->classifyRisk(35));
+        $this->assertSame('ALTO', $controller->classifyRisk(36));
+        $this->assertSame('ALTO', $controller->classifyRisk(60));
+        $this->assertSame('CRITICO', $controller->classifyRisk(61));
+    }
+
+    public function test_minimum_level_can_raise_but_never_lower_classification(): void
+    {
+        $controller = new Equipo1Controller;
+        $this->assertSame('ALTO', $controller->classifyRisk(5, 2));
+        $this->assertSame('CRITICO', $controller->classifyRisk(61, 1));
+    }
 }

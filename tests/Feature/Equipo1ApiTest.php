@@ -159,4 +159,36 @@ class Equipo1ApiTest extends TestCase
             ->assertJsonPath('risk_reduction_percentage', 35)
             ->assertJsonPath('residual_risk', 18);
     }
+
+    public function test_api_classifies_moderate_risk_at_lower_boundary(): void
+    {
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'server',
+            'criticality' => 4, 'probability' => 4, 'impact' => 1,
+            'internet_exposed' => false,
+            'mfa_enabled' => false, 'encryption_enabled' => false,
+            'patches_updated' => false, 'backups_enabled' => false,
+            'monitoring_enabled' => false,
+        ]);
+        $this->postJson(self::ENDPOINT, $data)->assertOk()
+            ->assertJsonPath('residual_risk', 16)
+            ->assertJsonPath('risk_level', 'MODERADO')
+            ->assertJsonPath('security_status', 'REQUIERE_MEJORAS');
+    }
+
+    public function test_api_raises_low_score_due_to_critical_database(): void
+    {
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'database',
+            'criticality' => 4, 'probability' => 1, 'impact' => 1,
+            'internet_exposed' => false,
+            'mfa_enabled' => false, 'encryption_enabled' => false,
+            'patches_updated' => false, 'backups_enabled' => false,
+            'monitoring_enabled' => false,
+        ]);
+        $this->postJson(self::ENDPOINT, $data)->assertOk()
+            ->assertJsonPath('residual_risk', 4)
+            ->assertJsonPath('risk_level', 'ALTO')
+            ->assertJsonPath('security_status', 'INSEGURO');
+    }
 }
