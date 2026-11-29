@@ -299,4 +299,90 @@ class Equipo3ApiTest extends TestCase
             ->assertJsonValidationErrors(['segments.0.type'])
             ->assertJsonMissingPath('data');
     }
+
+    // =====================================================================
+    // Pruebas de Ailyn Hernández 22151242
+    // Módulo 1: Validación de conexiones (validarConexiones)
+    // =====================================================================
+
+    /**
+     * Arma un itinerario de 2 vuelos MEX -> GDL -> MTY con una escala de
+     * exactamente $minutosEscala minutos entre la llegada del 1º y la salida del 2º.
+     *
+     * @return array<string, mixed>
+     */
+    private function payloadConexion22151242(int $minutosEscala, string $tipo = 'National'): array
+    {
+        $salida1 = now()->addDays(10)->setTime(8, 0, 0);
+        $llegada1 = $salida1->copy()->addHours(2);           // 10:00:00
+        $salida2 = $llegada1->copy()->addMinutes($minutosEscala);
+
+        return [
+            'passenger_class' => 'Economy',
+            'segments' => [
+                [
+                    'origin' => 'MEX',
+                    'destination' => 'GDL',
+                    'departure_time' => $salida1->format('Y-m-d H:i:s'),
+                    'arrival_time' => $llegada1->format('Y-m-d H:i:s'),
+                    'type' => $tipo,
+                ],
+                [
+                    'origin' => 'GDL',
+                    'destination' => 'MTY',
+                    'departure_time' => $salida2->format('Y-m-d H:i:s'),
+                    'arrival_time' => $salida2->copy()->addHours(2)->format('Y-m-d H:i:s'),
+                    'type' => $tipo,
+                ],
+            ],
+            'baggage' => [],
+        ];
+    }
+
+    public function test_conexion_nacional_con_44_minutos_devuelve_400(): void
+    {
+        $this->postJson('/api/equipo-3/validar-vuelo', $this->payloadConexion22151242(44))
+            ->assertStatus(400)
+            ->assertJsonPath('error_type', 'BUSINESS_RULE_VIOLATION')
+            ->assertJsonPath('message', 'Tiempo de conexión insuficiente. Mínimo requerido: 45 min. Tiempo actual: 44 min.')
+            ->assertJsonMissingPath('data');
+    }
+
+    public function test_conexion_nacional_con_45_minutos_devuelve_200(): void
+    {
+        $this->postJson('/api/equipo-3/validar-vuelo', $this->payloadConexion22151242(45))
+            ->assertStatus(200)
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.is_valid', true);
+    }
+
+    public function test_conexion_internacional_con_89_minutos_devuelve_400(): void
+    {
+        $this->postJson('/api/equipo-3/validar-vuelo', $this->payloadConexion22151242(89, 'International'))
+            ->assertStatus(400)
+            ->assertJsonPath('error_type', 'BUSINESS_RULE_VIOLATION')
+            ->assertJsonPath('message', 'Tiempo de conexión insuficiente. Mínimo requerido: 90 min. Tiempo actual: 89 min.')
+            ->assertJsonMissingPath('data');
+    }
+
+    public function test_conexion_internacional_con_90_minutos_devuelve_200(): void
+    {
+        $this->postJson('/api/equipo-3/validar-vuelo', $this->payloadConexion22151242(90, 'International'))
+            ->assertStatus(200)
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.is_valid', true);
+    }
+
+    public function test_destinos_que_no_coinciden_devuelven_400(): void
+    {
+        // Con 3 h de escala el tiempo sobra: el único error posible es la ruta.
+        $payload = $this->payloadConexion22151242(180);
+        $payload['segments'][1]['origin'] = 'CUN'; // el 1er vuelo aterrizó en GDL, no en CUN
+
+        $this->postJson('/api/equipo-3/validar-vuelo', $payload)
+            ->assertStatus(400)
+            ->assertJsonPath('error_type', 'BUSINESS_RULE_VIOLATION')
+            ->assertJsonPath('message', 'Error de conexión: El destino del vuelo anterior no coincide con el origen del siguiente.')
+            ->assertJsonMissingPath('data');
+    }
 }
