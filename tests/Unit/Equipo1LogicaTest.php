@@ -119,4 +119,20 @@ class Equipo1LogicaTest extends TestCase
             'projected_level' => 'BAJO',
         ], $result);
     }
+
+    public function test_initial_risk_minimum_and_maximum(): void
+    {
+        $controller = new Equipo1Controller;
+
+        $this->assertSame(1, $controller->calculateInitialRisk(1, 1, 1));
+        $this->assertSame(125, $controller->calculateInitialRisk(5, 5, 5));
+    }
+
+    public function test_exposure_applies_twenty_percent_only_to_public_assets(): void
+    {
+        $controller = new Equipo1Controller;
+
+        $this->assertSame(1000, $controller->calculateExposure(100, false));
+        $this->assertSame(1200, $controller->calculateExposure(100, true));
+    }
 }
