@@ -34,8 +34,13 @@ class Equipo6ApiTest extends TestCase
             ->assertJsonStructure([
                 'success',
                 'data' => [
-                    'materia', 'estatus', 'calificacion_final', 'promedio_ponderado',
-                    'nivel_desempeno', 'total_unidades', 'unidades_acreditadas',
+                    'materia',
+                    'estatus',
+                    'calificacion_final',
+                    'promedio_ponderado',
+                    'nivel_desempeno',
+                    'total_unidades',
+                    'unidades_acreditadas',
                     'unidades_pendientes',
                     'detalle' => [['unidad', 'calificacion', 'ponderacion', 'aporte', 'acreditada', 'puntos_faltantes']],
                 ],
@@ -134,8 +139,58 @@ class Equipo6ApiTest extends TestCase
 
     // ==================================================================
     // INTEGRANTE 4: Gabriel Porto Camarillo (@porto2315)
-    // Matrícula: ________
+    // Matrícula: 23150371
     // Pega tus pruebas debajo de esta línea.
+
+    // [Válido] Números enviados como texto
+    public function test_numeros_enviados_como_texto_se_aceptan(): void
+    {
+        $this->postJson(self::ENDPOINT, [
+            'unidades' => [
+                ['calificacion' => '85', 'ponderacion' => '100'],
+            ],
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.calificacion_final', 85)
+            ->assertJsonPath('data.detalle.0.ponderacion', 100);
+    }
+
+    // [Inválido] Demasiados decimales o ponderación decimal
+    public function test_rechaza_tres_decimales_y_ponderacion_decimal(): void
+    {
+        $this->postJson(self::ENDPOINT, [
+            'unidades' => [
+                ['calificacion' => 80.123, 'ponderacion' => 100],
+            ],
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'unidades.0.calificacion' => 'La calificación admite máximo 2 decimales.',
+            ]);
+
+        $this->postJson(self::ENDPOINT, [
+            'unidades' => [
+                ['calificacion' => 80, 'ponderacion' => 50.5],
+                ['calificacion' => 80, 'ponderacion' => 49.5],
+            ],
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'unidades.0.ponderacion',
+                'unidades.1.ponderacion',
+            ]);
+    }
+
+    // [Abuso] Métodos HTTP no permitidos
+    public function test_metodos_distintos_de_post_responden_405(): void
+    {
+        foreach (['get', 'put', 'delete'] as $metodo) {
+            $this->json($metodo, self::ENDPOINT)
+                ->assertStatus(405)
+                ->assertHeader('Allow', 'POST')
+                ->assertJsonPath('success', false);
+        }
+    }
 
     // Fin de las pruebas del integrante 4.
     // ==================================================================
