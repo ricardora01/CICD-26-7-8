@@ -46,9 +46,11 @@ class Equipo3Controller extends Controller
             ], 200);
 
         } catch (\Illuminate\Validation\ValidationException $e) {
-            throw $e; // Deja que Laravel maneje el 422
+            throw $e; // Para los 422
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException $e) {
+            throw $e;
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
-            throw $e; // Deja que Laravel maneje los 400 (de los abort)
+            throw $e; 
         } catch (\Throwable $e) {
             // Captura CUALQUIER otro error interno inesperado
             
