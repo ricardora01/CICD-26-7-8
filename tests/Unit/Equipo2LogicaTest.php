@@ -240,18 +240,7 @@ class Equipo2LogicaTest extends TestCase
         $this->assertSame('ADECUADO', $resultado['dictamen']);
     }
 
-    // ======================================================
-    // PRUEBAS DE LEONHARD CHAVARRIA
-    // Matrícula: 23150350
-    // Pruebas realizadas (cómo se arma el dictamen):
-    //  1. Un requisito no solicitado no aparece en el resultado
-    //  2. Si fallan varios requisitos se devuelven todos los motivos
-    //  3. Proyector y accesibilidad disponibles aparecen como cumplidos
-    // ======================================================
-
-    // Comprueba que un requisito que la actividad no pide no se reporte:
-    // aunque el espacio tenga proyector, no debe aparecer ningún mensaje
-    // de proyector ni en cumplidos ni en faltantes.
+    // Requisito no solicitado
     public function test_un_requisito_no_solicitado_no_aparece_en_el_resultado(): void
     {
         $resultado = $this->evaluar($this->datos([
@@ -268,8 +257,7 @@ class Equipo2LogicaTest extends TestCase
         $this->assertStringNotContainsString('proyector', $mensajes);
     }
 
-    // Comprueba que, si fallan varios requisitos a la vez, se devuelvan
-    // todos los motivos y no solo el primero.
+    // Varios requisitos fallidos
     public function test_cuando_fallan_varios_requisitos_se_devuelven_todos_los_motivos(): void
     {
         $resultado = $this->evaluar($this->datos([
@@ -285,8 +273,7 @@ class Equipo2LogicaTest extends TestCase
         $this->assertCount(6, $resultado['requisitos_faltantes']);
     }
 
-    // Comprueba que el proyector y la accesibilidad, cuando se piden
-    // y el espacio los tiene, aparezcan como requisitos cumplidos.
+    // Requisitos cumplidos
     public function test_proyector_y_accesibilidad_disponibles_aparecen_como_cumplidos(): void
     {
         $resultado = $this->evaluar($this->datos([
