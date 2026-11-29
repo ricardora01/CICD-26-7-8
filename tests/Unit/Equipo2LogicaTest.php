@@ -8,8 +8,11 @@ use ReflectionMethod;
 
 class Equipo2LogicaTest extends TestCase
 {
-    // Datos válidos base (sala, 30 personas, nada especial requerido).
-    // Cada prueba cambia solo lo que quiere probar.
+    // ======================================================
+    // CONFIGURACIÓN GENERAL DE LAS PRUEBAS
+    // ======================================================
+
+    // Datos válidos que utilizaremos como base.
     private function datos(array $cambios = []): array
     {
         return array_replace_recursive([
@@ -27,14 +30,131 @@ class Equipo2LogicaTest extends TestCase
         ], $cambios);
     }
 
-    // El método evaluar() es privado, así que se llama con reflexión.
+    // Accedemos al método privado evaluar() mediante reflexión.
     private function evaluar(array $datos): array
     {
-        $metodo = new ReflectionMethod(OperationsController::class, 'evaluar');
+        $metodo = new ReflectionMethod(
+            OperationsController::class,
+            'evaluar'
+        );
 
-        return $metodo->invoke(new OperationsController, $datos);
+        return $metodo->invoke(new OperationsController(), $datos);
     }
 
+
+    // ======================================================
+    // PRUEBAS DE EDSON MARTÍNEZ
+    // Matrícula: 23150331
+    // ======================================================
+
+    // Comprueba que un espacio sin proyector no sea adecuado
+    // cuando la actividad necesita uno.
+    public function test_espacio_sin_proyector_no_es_adecuado_si_se_requiere(): void
+    {
+        $resultado = $this->evaluar(
+            $this->datos([
+                'personas' => 20,
+                'requiere_proyector' => true,
+                'espacio' => [
+                    'capacidad' => 30,
+                    'tiene_proyector' => false,
+                ],
+            ])
+        );
+
+        $this->assertSame('NO_ADECUADO', $resultado['dictamen']);
+        $this->assertStringContainsString(
+            'Se requiere proyector',
+            $resultado['requisitos_faltantes'][0]
+        );
+    }
+
+    // Comprueba que un espacio no accesible no sea adecuado
+    // cuando la actividad requiere accesibilidad.
+    public function test_espacio_no_accesible_no_es_adecuado_si_se_requiere(): void
+    {
+        $resultado = $this->evaluar(
+            $this->datos([
+                'personas' => 20,
+                'requiere_accesibilidad' => true,
+                'espacio' => [
+                    'capacidad' => 30,
+                    'es_accesible' => false,
+                ],
+            ])
+        );
+
+        $this->assertSame('NO_ADECUADO', $resultado['dictamen']);
+        $this->assertStringContainsString(
+            'accesibilidad',
+            $resultado['requisitos_faltantes'][0]
+        );
+    }
+
+    // Comprueba que una sala pueda admitir exactamente 60 personas.
+    public function test_una_sala_admite_exactamente_sesenta_personas(): void
+    {
+        $resultado = $this->evaluar(
+            $this->datos([
+                'tipo_espacio' => 'sala',
+                'personas' => 60,
+                'espacio' => [
+                    'capacidad' => 60,
+                ],
+            ])
+        );
+
+        $this->assertSame('ADECUADO', $resultado['dictamen']);
+        $this->assertSame([], $resultado['requisitos_faltantes']);
+    }
+
+    // Comprueba que una sala no admita más de 60 personas.
+    public function test_una_sala_no_admite_sesenta_y_un_personas(): void
+    {
+        $resultado = $this->evaluar(
+            $this->datos([
+                'tipo_espacio' => 'sala',
+                'personas' => 61,
+                'espacio' => [
+                    'capacidad' => 61,
+                ],
+            ])
+        );
+
+        $this->assertSame('NO_ADECUADO', $resultado['dictamen']);
+    }
+
+    // Comprueba que una sala no sea adecuada para actividades
+    // que requieren computadoras; deben realizarse en laboratorio.
+    public function test_una_sala_no_es_adecuada_para_actividades_con_computadoras(): void
+    {
+        $resultado = $this->evaluar(
+            $this->datos([
+                'tipo_espacio' => 'sala',
+                'personas' => 20,
+                'requiere_computadoras' => true,
+                'espacio' => [
+                    'capacidad' => 30,
+                    'computadoras_disponibles' => 20,
+                ],
+            ])
+        );
+
+        $this->assertSame('NO_ADECUADO', $resultado['dictamen']);
+        $this->assertStringContainsString(
+            'deben realizarse en un laboratorio',
+            $resultado['requisitos_faltantes'][0]
+        );
+    }
+
+
+    // ======================================================
+    // PRUEBAS DEL COMPAÑERO
+    // Matrícula: 23150337
+    // ======================================================
+
+    // Comprueba que la capacidad exacta para el número de personas
+    // sea suficiente.
     public function test_capacidad_igual_al_numero_de_personas_es_suficiente(): void
     {
         $resultado = $this->evaluar($this->datos());
@@ -43,48 +163,79 @@ class Equipo2LogicaTest extends TestCase
         $this->assertSame([], $resultado['requisitos_faltantes']);
     }
 
+    // Comprueba que una persona más que la capacidad disponible
+    // provoque un dictamen no adecuado.
     public function test_capacidad_una_menos_que_las_personas_no_es_suficiente(): void
     {
-        $resultado = $this->evaluar($this->datos(['espacio' => ['capacidad' => 29]]));
+        $resultado = $this->evaluar(
+            $this->datos([
+                'espacio' => ['capacidad' => 29],
+            ])
+        );
 
         $this->assertSame('NO_ADECUADO', $resultado['dictamen']);
         $this->assertCount(1, $resultado['requisitos_faltantes']);
-        $this->assertStringContainsString('Capacidad insuficiente', $resultado['requisitos_faltantes'][0]);
+        $this->assertStringContainsString(
+            'Capacidad insuficiente',
+            $resultado['requisitos_faltantes'][0]
+        );
     }
 
+    // Comprueba que existan suficientes computadoras para todos.
     public function test_computadoras_exactas_para_las_personas_cumplen(): void
     {
-        $resultado = $this->evaluar($this->datos([
-            'tipo_espacio' => 'laboratorio',
-            'personas' => 25,
-            'requiere_computadoras' => true,
-            'espacio' => ['capacidad' => 30, 'computadoras_disponibles' => 25],
-        ]));
+        $resultado = $this->evaluar(
+            $this->datos([
+                'tipo_espacio' => 'laboratorio',
+                'personas' => 25,
+                'requiere_computadoras' => true,
+                'espacio' => [
+                    'capacidad' => 30,
+                    'computadoras_disponibles' => 25,
+                ],
+            ])
+        );
 
         $this->assertSame('ADECUADO', $resultado['dictamen']);
         $this->assertSame([], $resultado['requisitos_faltantes']);
     }
 
+    // Comprueba que una computadora menos de las necesarias
+    // provoque un dictamen no adecuado.
     public function test_una_computadora_menos_que_las_personas_no_cumple(): void
     {
-        $resultado = $this->evaluar($this->datos([
-            'tipo_espacio' => 'laboratorio',
-            'personas' => 25,
-            'requiere_computadoras' => true,
-            'espacio' => ['capacidad' => 30, 'computadoras_disponibles' => 24],
-        ]));
+        $resultado = $this->evaluar(
+            $this->datos([
+                'tipo_espacio' => 'laboratorio',
+                'personas' => 25,
+                'requiere_computadoras' => true,
+                'espacio' => [
+                    'capacidad' => 30,
+                    'computadoras_disponibles' => 24,
+                ],
+            ])
+        );
 
         $this->assertSame('NO_ADECUADO', $resultado['dictamen']);
         $this->assertCount(1, $resultado['requisitos_faltantes']);
-        $this->assertStringContainsString('Computadoras insuficientes', $resultado['requisitos_faltantes'][0]);
+        $this->assertStringContainsString(
+            'Computadoras insuficientes',
+            $resultado['requisitos_faltantes'][0]
+        );
     }
 
+    // Comprueba que no se exijan computadoras cuando la actividad
+    // no las necesita.
     public function test_sin_computadoras_no_se_exigen_si_la_actividad_no_las_requiere(): void
     {
-        $resultado = $this->evaluar($this->datos([
-            'requiere_computadoras' => false,
-            'espacio' => ['computadoras_disponibles' => 0],
-        ]));
+        $resultado = $this->evaluar(
+            $this->datos([
+                'requiere_computadoras' => false,
+                'espacio' => [
+                    'computadoras_disponibles' => 0,
+                ],
+            ])
+        );
 
         $this->assertSame('ADECUADO', $resultado['dictamen']);
     }
