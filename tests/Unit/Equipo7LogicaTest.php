@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Services\Equipo7HorarioService;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 class Equipo7LogicaTest extends TestCase
@@ -137,5 +138,12 @@ class Equipo7LogicaTest extends TestCase
         $this->assertSame('APROBADO_CON_OBSERVACIONES', $resultado['estatus']);
         $this->assertEquals(4.0, $resultado['resumen']['horas_muertas_totales']);
         $this->assertNotEmpty($resultado['observaciones']);
+    }
+
+    // 22151231
+    public function test_hora_a_minutos_lanza_excepcion_con_formato_invalido(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->service->horaAMinutos('25:99');
     }
 }
