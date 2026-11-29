@@ -154,4 +154,48 @@ class Equipo1ApiTest extends TestCase
             ->assertJsonPath('mitigation_simulation.projected_risk', 36)
             ->assertJsonPath('mitigation_simulation.risk_difference', 0);
     }
+
+    public function test_api_reports_raised_risk_classification(): void
+    {
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'database',
+            'criticality' => 4,
+            'probability' => 1,
+            'impact' => 1,
+            'internet_exposed' => false,
+            'mfa_enabled' => true,
+            'encryption_enabled' => false,
+            'patches_updated' => true,
+            'monitoring_enabled' => true,
+        ]);
+
+        $this->postJson(self::ENDPOINT, $data)
+            ->assertOk()
+            ->assertJsonPath('residual_risk', 2)
+            ->assertJsonPath('mathematical_risk_level', 'BAJO')
+            ->assertJsonPath('risk_level', 'ALTO')
+            ->assertJsonPath('classification_was_raised', true);
+    }
+
+    public function test_api_reports_unchanged_risk_classification(): void
+    {
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'database',
+            'criticality' => 5,
+            'probability' => 5,
+            'impact' => 5,
+            'internet_exposed' => false,
+            'mfa_enabled' => true,
+            'encryption_enabled' => false,
+            'patches_updated' => true,
+            'monitoring_enabled' => true,
+        ]);
+
+        $this->postJson(self::ENDPOINT, $data)
+            ->assertOk()
+            ->assertJsonPath('residual_risk', 57)
+            ->assertJsonPath('mathematical_risk_level', 'ALTO')
+            ->assertJsonPath('risk_level', 'ALTO')
+            ->assertJsonPath('classification_was_raised', false);
+    }
 }

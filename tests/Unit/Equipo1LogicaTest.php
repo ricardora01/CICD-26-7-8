@@ -131,4 +131,28 @@ class Equipo1LogicaTest extends TestCase
         $this->assertSame(2, $result['projected_risk']);
         $this->assertSame('BAJO', $result['projected_level']);
     }
+
+    public function test_classification_is_raised_from_low_to_high(): void
+    {
+        $controller = new Equipo1Controller;
+        $result = $controller->classificationWasRaised(15, 2);
+
+        $this->assertSame(true, $result);
+    }
+
+    public function test_classification_is_not_raised_when_already_high(): void
+    {
+        $controller = new Equipo1Controller;
+        $result = $controller->classificationWasRaised(36, 2);
+
+        $this->assertSame(false, $result);
+    }
+
+    public function test_classification_is_raised_from_high_to_critical(): void
+    {
+        $controller = new Equipo1Controller;
+        $result = $controller->classificationWasRaised(60, 3);
+
+        $this->assertSame(true, $result);
+    }
 }

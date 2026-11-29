@@ -162,6 +162,14 @@ class Equipo1Controller extends Controller
         };
     }
 
+    public function classificationWasRaised(int $score, int $minimumLevel): bool
+    {
+        $mathematicalLevel = $this->classifyRisk($score);
+        $finalLevel = $this->classifyRisk($score, $minimumLevel);
+
+        return $mathematicalLevel !== $finalLevel;
+    }
+
     /**
      * @param  RiskInput  $data
      * @return array{minimum_level: int, findings: list<string>, observations: list<string>}
@@ -321,6 +329,8 @@ class Equipo1Controller extends Controller
             'internal_residual_risk' => $internalResidualRisk,
             'exposure_risk_difference' => $residualRisk - $internalResidualRisk,
             'risk_level' => $level,
+            'mathematical_risk_level' => $this->classifyRisk($residualRisk),
+            'classification_was_raised' => $this->classificationWasRaised($residualRisk, $conditions['minimum_level']),
             'security_status' => $status,
             'critical_findings' => $conditions['findings'],
             'observations' => $conditions['observations'],
