@@ -245,4 +245,15 @@ class Equipo5LogicaTest extends TestCase
         $this->assertSame(2000.0, $resultado['ingreso_por_persona']);
         $this->assertSame([], $resultado['motivos']);
     }
+
+    public function test_asigna_beca_parcial_al_superar_por_un_centavo_el_limite_de_beca_completa(): void
+    {
+        $resultado = $this->servicio->evaluar(95, 4000.02, 2, 90, 0);
+
+        $this->assertTrue($resultado['elegible']);
+        $this->assertSame('parcial', $resultado['tipo_beca']);
+        $this->assertSame(2000, $resultado['monto_mensual']);
+        $this->assertSame(2000.01, $resultado['ingreso_por_persona']);
+        $this->assertSame([], $resultado['motivos']);
+    }
 }

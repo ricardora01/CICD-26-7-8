@@ -295,4 +295,21 @@ class Equipo5ApiTest extends TestCase
                 'El ingreso por persona supera el límite permitido.',
             ]);
     }
+
+    public function test_api_rechaza_promedio_enviado_como_texto_numerico(): void
+    {
+        $respuesta = $this->postJson(self::ENDPOINT, [
+            'promedio' => '95',
+            'ingreso_familiar' => 4000,
+            'integrantes_familia' => 2,
+            'asistencia' => 90,
+            'materias_reprobadas' => 0,
+        ]);
+
+        $respuesta->assertUnprocessable()
+            ->assertExactJson([
+                'success' => false,
+                'message' => 'Los tipos de datos proporcionados no son válidos.',
+            ]);
+    }
 }
