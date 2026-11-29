@@ -3,14 +3,17 @@
 namespace App\Http\Controllers;
 
 use Carbon\Carbon;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class Equipo3Controller extends Controller
 {
     public function procesarVuelo(Request $request): JsonResponse
     {
-        // 1. Validaciones Estrictas
+        // 1. Validaciones Estrictas (Fuera del try-catch para que Laravel maneje el 422)
         $validated = $request->validate([
             'passenger_class' => 'required|string|in:Economy,Executive',
             'segments' => 'required|array|min:1',
@@ -23,26 +26,43 @@ class Equipo3Controller extends Controller
             'baggage.*.weight_kg' => 'required|numeric|min:0',
         ]);
 
-        // 2. Delegar a los métodos privados
-        $this->validarConexiones($validated['segments']);
+        try {
+            // 2. Delegar a los métodos privados
+            $this->validarConexiones($validated['segments']);
 
-        $baggageData = $this->calcularEquipaje($validated['baggage'] ?? [], $validated['passenger_class']);
-        $additionalCharges = $this->calcularFatiga($validated['segments']);
+            $baggageData = $this->calcularEquipaje($validated['baggage'] ?? [], $validated['passenger_class']);
+            $additionalCharges = $this->calcularFatiga($validated['segments']);
 
-        // 3. Cálculo Final
-        $totalToPay = $baggageData['cost'] + $additionalCharges;
+            // 3. Cálculo Final
+            $totalToPay = $baggageData['cost'] + $additionalCharges;
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Itinerario válido. Cotización generada.',
-            'data' => [
-                'is_valid' => true,
-                'total_layovers' => count($validated['segments']) - 1,
-                'baggage_breakdown' => $baggageData['breakdown'],
-                'additional_charges' => $additionalCharges,
-                'total_to_pay' => round($totalToPay, 2),
-            ],
-        ], 200);
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Itinerario válido. Cotización generada.',
+                'data' => [
+                    'is_valid' => true,
+                    'total_layovers' => count($validated['segments']) - 1,
+                    'baggage_breakdown' => $baggageData['breakdown'],
+                    'additional_charges' => $additionalCharges,
+                    'total_to_pay' => round($totalToPay, 2),
+                ],
+            ], 200);
+
+        } catch (ValidationException $e) {
+            throw $e; // Para los 422
+        } catch (HttpResponseException $e) {
+            throw $e;
+        } catch (HttpException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            // Captura CUALQUIER otro error interno inesperado
+
+            return response()->json([
+                'status' => 'error',
+                'error_type' => 'SERVER_ERROR',
+                'message' => 'Ocurrió un error inesperado al procesar la solicitud. Por favor, intente más tarde.',
+            ], 500);
+        }
     }
 
     // --- MÓDULO 1: CONEXIONES Y TIEMPOS ---

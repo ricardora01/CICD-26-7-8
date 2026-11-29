@@ -385,6 +385,85 @@ class Equipo3ApiTest extends TestCase
             ->assertJsonPath('message', 'Error de conexión: El destino del vuelo anterior no coincide con el origen del siguiente.')
             ->assertJsonMissingPath('data');
     }
+
+    // =====================================================================
+    // Pruebas Rammses
+    // Módulo: Flujo Principal (Happy Path) y Seguridad 500
+    // =====================================================================
+
+    public function test_flujo_principal_completo_devuelve_200_y_calcula_todo_correctamente(): void
+    {
+        // Un JSON perfecto: 2 vuelos, conexión válida, pasajero Executive con 2 maletas (una con sobrepeso)
+        $payload = [
+            'passenger_class' => 'Executive',
+            'segments' => [
+                [
+                    'origin' => 'MEX',
+                    'destination' => 'GDL',
+                    'departure_time' => now()->addDays(10)->setTime(8, 0)->format('Y-m-d H:i:s'),
+                    'arrival_time' => now()->addDays(10)->setTime(10, 0)->format('Y-m-d H:i:s'),
+                    'type' => 'National',
+                ],
+                [
+                    'origin' => 'GDL',
+                    'destination' => 'MTY',
+                    'departure_time' => now()->addDays(10)->setTime(12, 0)->format('Y-m-d H:i:s'), // 2 horas de conexión
+                    'arrival_time' => now()->addDays(10)->setTime(14, 0)->format('Y-m-d H:i:s'),
+                    'type' => 'National',
+                ],
+            ],
+            'baggage' => [
+                ['weight_kg' => 20], // Maleta 1: Gratis (Executive)
+                ['weight_kg' => 25], // Maleta 2: Gratis base, pero cobra 2kg excedentes (2 * 150 = 300)
+            ],
+        ];
+
+        $response = $this->postJson('/api/equipo-3/validar-vuelo', $payload);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.is_valid', true)
+            ->assertJsonPath('data.total_layovers', 1)
+            ->assertJsonPath('data.additional_charges', 0) // 2 vuelos no cobran fatiga
+            ->assertJsonPath('data.total_to_pay', 300); // 300 del exceso de equipaje
+    }
+
+    public function test_error_interno_inesperado_devuelve_500_sin_exponer_detalles(): void
+    {
+        // Forzamos un error interno pasando un arreglo asociativo en segments (rompe el for de conexiones)
+        $payload = [
+            'passenger_class' => 'Economy',
+            'segments' => [
+                'vuelo_1' => [ // En lugar de ser un índice 0, 1, etc.
+                    'origin' => 'MEX',
+                    'destination' => 'GDL',
+                    'departure_time' => now()->addDays(10)->format('Y-m-d H:i:s'),
+                    'arrival_time' => now()->addDays(10)->addHours(2)->format('Y-m-d H:i:s'),
+                    'type' => 'National',
+                ],
+                'vuelo_2' => [
+                    'origin' => 'GDL',
+                    'destination' => 'MTY',
+                    'departure_time' => now()->addDays(10)->addHours(3)->format('Y-m-d H:i:s'),
+                    'arrival_time' => now()->addDays(10)->addHours(5)->format('Y-m-d H:i:s'),
+                    'type' => 'National',
+                ],
+            ],
+            'baggage' => [],
+        ];
+
+        $response = $this->postJson('/api/equipo-3/validar-vuelo', $payload);
+
+        // Debe devolver 500, pero con un mensaje GENÉRICO, sin la palabra "Exception" ni rutas de archivos
+        $response->assertStatus(500)
+            ->assertJsonPath('status', 'error')
+            ->assertJsonPath('error_type', 'SERVER_ERROR')
+            ->assertJsonPath('message', 'Ocurrió un error inesperado al procesar la solicitud. Por favor, intente más tarde.')
+            ->assertJsonMissingPath('exception')
+            ->assertJsonMissingPath('trace')
+            ->assertJsonMissingPath('file')
+            ->assertDontSee('Undefined'); // No debe filtrar el error real de PHP
+    }
     // ===== MÓDULO 2: EQUIPAJE (calcularEquipaje) =====
 
     /**
@@ -393,18 +472,18 @@ class Equipo3ApiTest extends TestCase
      */
     private function payloadEquipaje(array $maletas, string $clase = 'Economy'): array
     {
-        $salida  = now()->addDays(10)->setTime(8, 0, 0);
+        $salida = now()->addDays(10)->setTime(8, 0, 0);
         $llegada = $salida->copy()->addHours(2);
 
         return [
             'passenger_class' => $clase,
             'segments' => [
                 [
-                    'origin'         => 'MEX',
-                    'destination'    => 'CUN',
+                    'origin' => 'MEX',
+                    'destination' => 'CUN',
                     'departure_time' => $salida->format('Y-m-d H:i:s'),
-                    'arrival_time'   => $llegada->format('Y-m-d H:i:s'),
-                    'type'           => 'National',
+                    'arrival_time' => $llegada->format('Y-m-d H:i:s'),
+                    'type' => 'National',
                 ],
             ],
             'baggage' => $maletas,
@@ -418,8 +497,8 @@ class Equipo3ApiTest extends TestCase
         ]));
 
         $response->assertStatus(200)
-                 ->assertJsonPath('status', 'success')
-                 ->assertJsonPath('data.baggage_breakdown.0.reason', 'Incluida (Maleta gratis)');
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.baggage_breakdown.0.reason', 'Incluida (Maleta gratis)');
 
         $this->assertEquals(0, $response->json('data.baggage_breakdown.0.cost'));
         $this->assertEquals(0, $response->json('data.additional_charges'));
@@ -451,11 +530,11 @@ class Equipo3ApiTest extends TestCase
         ], 'Economy'));
 
         $response->assertStatus(200)
-                 ->assertJsonCount(2, 'data.baggage_breakdown')
-                 ->assertJsonPath('data.baggage_breakdown.1.bag_index', 2)
-                 ->assertJsonPath('data.baggage_breakdown.1.reason', 'Cobro por maleta extra ($800)');
+            ->assertJsonCount(2, 'data.baggage_breakdown')
+            ->assertJsonPath('data.baggage_breakdown.1.bag_index', 2)
+            ->assertJsonPath('data.baggage_breakdown.1.reason', 'Cobro por maleta extra ($800)');
 
-        $this->assertEquals(0,   $response->json('data.baggage_breakdown.0.cost'));
+        $this->assertEquals(0, $response->json('data.baggage_breakdown.0.cost'));
         $this->assertEquals(800, $response->json('data.baggage_breakdown.1.cost'));
         $this->assertEquals(800, $response->json('data.total_to_pay'));
     }
