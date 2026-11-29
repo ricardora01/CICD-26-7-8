@@ -191,4 +191,48 @@ class Equipo1ApiTest extends TestCase
             ->assertJsonPath('risk_level', 'ALTO')
             ->assertJsonPath('security_status', 'INSEGURO');
     }
+
+    public function test_api_reports_unmonitored_critical_network(): void
+    {
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'network',
+            'criticality' => 4,
+            'probability' => 1,
+            'impact' => 1,
+            'internet_exposed' => true,
+            'mfa_enabled' => true,
+            'encryption_enabled' => true,
+            'patches_updated' => true,
+            'backups_enabled' => true,
+            'monitoring_enabled' => false,
+        ]);
+
+        $this->postJson(self::ENDPOINT, $data)->assertOk()
+            ->assertJsonPath('residual_risk', 2)
+            ->assertJsonPath('risk_level', 'MODERADO')
+            ->assertJsonPath('critical_findings.0', 'Red crítica expuesta sin monitoreo.');
+    }
+
+    public function test_api_recommends_only_missing_security_controls(): void
+    {
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'server',
+            'criticality' => 3,
+            'internet_exposed' => false,
+            'mfa_enabled' => true,
+            'encryption_enabled' => false,
+            'patches_updated' => true,
+            'backups_enabled' => true,
+            'monitoring_enabled' => false,
+        ]);
+
+        $this->postJson(self::ENDPOINT, $data)->assertOk()
+            ->assertJsonPath('missing_controls', [
+                'encryption_enabled',
+                'monitoring_enabled',
+            ])
+            ->assertJsonPath('recommendations.0', 'Implementar cifrado de información.')
+            ->assertJsonPath('recommendations.1', 'Implementar monitoreo de seguridad.')
+            ->assertJsonCount(2, 'recommendations');
+    }
 }

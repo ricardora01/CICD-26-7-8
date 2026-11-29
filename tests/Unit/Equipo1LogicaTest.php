@@ -200,4 +200,39 @@ class Equipo1LogicaTest extends TestCase
         $this->assertSame('ALTO', $controller->classifyRisk(5, 2));
         $this->assertSame('CRITICO', $controller->classifyRisk(61, 1));
     }
+
+    public function test_network_condition_respects_criticality_and_higher_level(): void
+    {
+        $controller = new Equipo1Controller;
+
+        $data = array_replace($this->riskPayload(), [
+            'asset_type' => 'network',
+            'criticality' => 4,
+            'internet_exposed' => true,
+            'monitoring_enabled' => false,
+            'patches_updated' => true,
+        ]);
+
+        $this->assertSame(1, $controller->detectCriticalConditions($data)['minimum_level']);
+        $this->assertSame(0, $controller->detectCriticalConditions(
+            array_replace($data, ['criticality' => 3])
+        )['minimum_level']);
+        $this->assertSame(2, $controller->detectCriticalConditions(
+            array_replace($data, ['patches_updated' => false])
+        )['minimum_level']);
+    }
+
+    public function test_recommendations_match_missing_controls(): void
+    {
+        $controller = new Equipo1Controller;
+
+        $result = $controller->generateRecommendations($this->riskPayload());
+
+        $this->assertSame([
+            'mfa_enabled',
+            'patches_updated',
+            'monitoring_enabled',
+        ], $result['missing_controls']);
+        $this->assertCount(3, $result['recommendations']);
+    }
 }
