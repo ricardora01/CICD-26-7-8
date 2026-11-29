@@ -87,4 +87,30 @@ class Equipo1ApiTest extends TestCase
             ->assertJsonPath('mitigation_simulation.risk_difference', 0)
             ->assertJsonPath('mitigation_simulation.projected_level', 'BAJO');
     }
+
+    public function test_api_reports_maximum_initial_and_adjusted_risk(): void
+    {
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'server',
+            'criticality' => 5, 'probability' => 5, 'impact' => 5,
+            'internet_exposed' => true,
+        ]);
+
+        $this->postJson(self::ENDPOINT, $data)->assertOk()
+            ->assertJsonPath('initial_risk', 125)
+            ->assertJsonPath('adjusted_risk', 150);
+    }
+
+    public function test_api_reports_minimum_internal_initial_risk(): void
+    {
+        $data = array_replace($this->validPayload(), [
+            'asset_type' => 'server',
+            'criticality' => 1, 'probability' => 1, 'impact' => 1,
+            'internet_exposed' => false,
+        ]);
+
+        $this->postJson(self::ENDPOINT, $data)->assertOk()
+            ->assertJsonPath('initial_risk', 1)
+            ->assertJsonPath('adjusted_risk', 1);
+    }
 }
