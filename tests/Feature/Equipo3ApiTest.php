@@ -410,12 +410,12 @@ class Equipo3ApiTest extends TestCase
                     'departure_time' => now()->addDays(10)->setTime(12, 0)->format('Y-m-d H:i:s'), // 2 horas de conexión
                     'arrival_time' => now()->addDays(10)->setTime(14, 0)->format('Y-m-d H:i:s'),
                     'type' => 'National',
-                ]
+                ],
             ],
             'baggage' => [
                 ['weight_kg' => 20], // Maleta 1: Gratis (Executive)
                 ['weight_kg' => 25], // Maleta 2: Gratis base, pero cobra 2kg excedentes (2 * 150 = 300)
-            ]
+            ],
         ];
 
         $response = $this->postJson('/api/equipo-3/validar-vuelo', $payload);
@@ -428,7 +428,7 @@ class Equipo3ApiTest extends TestCase
             ->assertJsonPath('data.total_to_pay', 300); // 300 del exceso de equipaje
     }
 
-        public function test_error_interno_inesperado_devuelve_500_sin_exponer_detalles(): void
+    public function test_error_interno_inesperado_devuelve_500_sin_exponer_detalles(): void
     {
         // Forzamos un error interno pasando un arreglo asociativo en segments (rompe el for de conexiones)
         $payload = [
@@ -447,9 +447,9 @@ class Equipo3ApiTest extends TestCase
                     'departure_time' => now()->addDays(10)->addHours(3)->format('Y-m-d H:i:s'),
                     'arrival_time' => now()->addDays(10)->addHours(5)->format('Y-m-d H:i:s'),
                     'type' => 'National',
-                ]
+                ],
             ],
-            'baggage' => []
+            'baggage' => [],
         ];
 
         $response = $this->postJson('/api/equipo-3/validar-vuelo', $payload);

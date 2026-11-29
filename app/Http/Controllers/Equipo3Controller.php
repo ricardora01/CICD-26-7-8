@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use Carbon\Carbon;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class Equipo3Controller extends Controller
 {
-        public function procesarVuelo(Request $request): JsonResponse
+    public function procesarVuelo(Request $request): JsonResponse
     {
         // 1. Validaciones Estrictas (Fuera del try-catch para que Laravel maneje el 422)
         $validated = $request->validate([
@@ -45,19 +48,19 @@ class Equipo3Controller extends Controller
                 ],
             ], 200);
 
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             throw $e; // Para los 422
-        } catch (\Illuminate\Http\Exceptions\HttpResponseException $e) {
+        } catch (HttpResponseException $e) {
             throw $e;
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
-            throw $e; 
+        } catch (HttpException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             // Captura CUALQUIER otro error interno inesperado
-            
+
             return response()->json([
                 'status' => 'error',
                 'error_type' => 'SERVER_ERROR',
-                'message' => 'Ocurrió un error inesperado al procesar la solicitud. Por favor, intente más tarde.'
+                'message' => 'Ocurrió un error inesperado al procesar la solicitud. Por favor, intente más tarde.',
             ], 500);
         }
     }
