@@ -135,4 +135,51 @@ class Equipo1LogicaTest extends TestCase
         $this->assertSame(1000, $controller->calculateExposure(100, false));
         $this->assertSame(1200, $controller->calculateExposure(100, true));
     }
+
+    // Prueba unitaria 1: reducción del riesgo mediante controles de seguridad.
+    public function test_reduction_with_no_single_and_all_controls(): void
+    {
+        $controller = new Equipo1Controller;
+
+        // Escenario sin controles de seguridad.
+        $none = array_replace($this->riskPayload(), [
+            'mfa_enabled' => false,
+            'encryption_enabled' => false,
+            'patches_updated' => false,
+            'backups_enabled' => false,
+            'monitoring_enabled' => false,
+        ]);
+
+        // Escenario con todos los controles activos.
+        $all = array_replace($none, [
+            'mfa_enabled' => true,
+            'encryption_enabled' => true,
+            'patches_updated' => true,
+            'backups_enabled' => true,
+            'monitoring_enabled' => true,
+        ]);
+
+        // Sin controles: reducción del 0 %.
+        $this->assertSame(0, $controller->calculateReduction($none));
+
+        // Solo parches: reducción del 20 %.
+        $this->assertSame(20, $controller->calculateReduction(
+            array_replace($none, ['patches_updated' => true])
+        ));
+
+        // Todos los controles: reducción del 70 %.
+        $this->assertSame(70, $controller->calculateReduction($all));
+    }
+
+    // Prueba unitaria 2: cálculo y redondeo del riesgo residual.
+    public function test_residual_risk_rounds_up_and_preserves_unreduced_risk(): void
+    {
+        $controller = new Equipo1Controller;
+
+        // Con reducción del 70 %: 8 x 0.30 = 2.4, redondeado a 3.
+        $this->assertSame(3, $controller->calculateResidualRisk(80, 70));
+
+        // Sin reducción: el riesgo permanece en 8.
+        $this->assertSame(8, $controller->calculateResidualRisk(80, 0));
+    }
 }
