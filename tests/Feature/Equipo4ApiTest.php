@@ -120,6 +120,64 @@ class Equipo4ApiTest extends TestCase
 
     // === SECCION INTEGRANTE 3 (23150304) ===
 
+    public function test_frontera_beca_con_promedio_84_99_pierde_la_beca_y_paga_cuota_completa(): void
+    {
+        $this->postJson($this->endpoint, $this->payloadValido([
+            'promedio_anterior' => 84.99,
+            'tiene_beca' => true,
+            'asistencia_porcentaje' => 95.0,
+            'creditos_solicitados' => 30,
+        ]))
+            ->assertOk()
+            ->assertJsonPath('autorizado', true)
+            ->assertJsonPath('detalle_academico.conserva_beca', false)
+            ->assertJsonPath('detalle_academico.cuota_semestral', 3500.0)
+            ->assertJsonPath('detalle_academico.carga_maxima_permitida', 36);
+    }
+
+    public function test_frontera_beca_con_promedio_85_conserva_la_beca_y_paga_media_cuota(): void
+    {
+        $this->postJson($this->endpoint, $this->payloadValido([
+            'promedio_anterior' => 85.0,
+            'tiene_beca' => true,
+            'asistencia_porcentaje' => 95.0,
+            'creditos_solicitados' => 30,
+        ]))
+            ->assertOk()
+            ->assertJsonPath('autorizado', true)
+            ->assertJsonPath('detalle_academico.conserva_beca', true)
+            ->assertJsonPath('detalle_academico.cuota_semestral', 1750.0)
+            ->assertJsonPath('detalle_academico.carga_maxima_permitida', 36);
+    }
+
+    public function test_frontera_carga_alta_con_promedio_89_99_mantiene_carga_36_y_rechaza_42_creditos(): void
+    {
+        $this->postJson($this->endpoint, $this->payloadValido([
+            'promedio_anterior' => 89.99,
+            'tiene_beca' => true,
+            'asistencia_porcentaje' => 95.0,
+            'creditos_solicitados' => 42,
+        ]))
+            ->assertOk()
+            ->assertJsonPath('autorizado', false)
+            ->assertJsonPath('detalle_academico.carga_maxima_permitida', 36)
+            ->assertJsonPath('detalle_academico.cuota_semestral', 0.0);
+    }
+
+    public function test_frontera_carga_alta_con_promedio_90_sube_la_carga_a_42_y_autoriza_42_creditos(): void
+    {
+        $this->postJson($this->endpoint, $this->payloadValido([
+            'promedio_anterior' => 90.0,
+            'tiene_beca' => true,
+            'asistencia_porcentaje' => 95.0,
+            'creditos_solicitados' => 42,
+        ]))
+            ->assertOk()
+            ->assertJsonPath('autorizado', true)
+            ->assertJsonPath('detalle_academico.carga_maxima_permitida', 42)
+            ->assertJsonPath('detalle_academico.cuota_semestral', 1750.0);
+    }
+
     // === SECCION INTEGRANTE 4 (23150313) ===
 
     public function test_dos_reprobadas_autorizan_24_creditos_pero_rechazan_25(): void

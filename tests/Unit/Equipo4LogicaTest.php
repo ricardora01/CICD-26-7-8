@@ -58,6 +58,26 @@ class Equipo4LogicaTest extends TestCase
     }
 
     // === SECCION INTEGRANTE 3 (23150304) ===
+    public function test_beca_se_pierde_con_promedio_84_99_y_se_conserva_con_85(): void
+    {
+        $this->assertFalse($this->controller->evaluarConservacionBeca(true, 84.99, 0, 95.0));
+        $this->assertTrue($this->controller->evaluarConservacionBeca(true, 85.0, 0, 95.0));
+    }
+
+    public function test_beca_se_pierde_con_asistencia_89_9_y_se_conserva_con_90(): void
+    {
+        $this->assertFalse($this->controller->evaluarConservacionBeca(true, 92.0, 0, 89.9));
+        $this->assertTrue($this->controller->evaluarConservacionBeca(true, 92.0, 0, 90.0));
+    }
+
+    public function test_bloqueo_por_asistencia_79_9_devuelve_mensaje_y_con_80_no_bloquea(): void
+    {
+        $this->assertSame(
+            'La asistencia es menor al 80% requerido.',
+            $this->controller->verificarBloqueos(false, 79.9, 0)
+        );
+        $this->assertNull($this->controller->verificarBloqueos(false, 80.0, 0));
+    }
 
     // === SECCION INTEGRANTE 4 (23150313) ===
 
