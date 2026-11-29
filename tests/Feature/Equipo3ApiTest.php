@@ -428,19 +428,24 @@ class Equipo3ApiTest extends TestCase
             ->assertJsonPath('data.total_to_pay', 300); // 300 del exceso de equipaje
     }
 
-    public function test_error_interno_inesperado_devuelve_500_sin_exponer_detalles(): void
+        public function test_error_interno_inesperado_devuelve_500_sin_exponer_detalles(): void
     {
-        // Forzamos un error interno simulando que Carbon::parse falla estrepitosamente
-        \Carbon\Carbon::shouldReceive('parse')->andThrow(new \Exception('Error de base de datos simulado'));
-
+        // Forzamos un error interno pasando un arreglo asociativo en segments (rompe el for de conexiones)
         $payload = [
             'passenger_class' => 'Economy',
             'segments' => [
-                [
+                'vuelo_1' => [ // En lugar de ser un índice 0, 1, etc.
                     'origin' => 'MEX',
                     'destination' => 'GDL',
                     'departure_time' => now()->addDays(10)->format('Y-m-d H:i:s'),
                     'arrival_time' => now()->addDays(10)->addHours(2)->format('Y-m-d H:i:s'),
+                    'type' => 'National',
+                ],
+                'vuelo_2' => [
+                    'origin' => 'GDL',
+                    'destination' => 'MTY',
+                    'departure_time' => now()->addDays(10)->addHours(3)->format('Y-m-d H:i:s'),
+                    'arrival_time' => now()->addDays(10)->addHours(5)->format('Y-m-d H:i:s'),
                     'type' => 'National',
                 ]
             ],
@@ -457,6 +462,6 @@ class Equipo3ApiTest extends TestCase
             ->assertJsonMissingPath('exception')
             ->assertJsonMissingPath('trace')
             ->assertJsonMissingPath('file')
-            ->assertDontSee('simulado'); // No debe filtrar el mensaje real del error
+            ->assertDontSee('Undefined'); // No debe filtrar el error real de PHP
     }
 }
