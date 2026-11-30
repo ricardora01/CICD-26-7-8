@@ -3,9 +3,9 @@
 namespace Tests\Unit;
 
 use App\Http\Controllers\Equipo3Controller;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -97,6 +97,8 @@ class Equipo3LogicaTest extends TestCase
         (new Equipo3Controller)->procesarVuelo(
             Request::create('/validar-vuelo', 'POST', $payload)
         );
+    }
+
     // ---- Pruebas de 22151242: Módulo 1 (conexiones) ----
 
     /**
@@ -136,5 +138,32 @@ class Equipo3LogicaTest extends TestCase
             $this->assertSame(400, $e->getResponse()->getStatusCode());
             $this->assertStringContainsString('Tiempo actual: 44 min', (string) $e->getResponse()->getContent());
         }
+    }
+
+    // ---- Pruebas de 22151161: Módulo 2 (equipaje) ----
+
+    /**
+     * @param  array<int, array<string, mixed>>  $maletas
+     * @return array{cost: float, breakdown: list<array<string, mixed>>}
+     */
+    private function equipajeXXXXXXXX(array $maletas, string $clase = 'Economy'): array
+    {
+        $metodo = new ReflectionMethod(Equipo3Controller::class, 'calcularEquipaje');
+
+        return $metodo->invoke(new Equipo3Controller, $maletas, $clase);
+    }
+
+    public function test_equipaje_maleta_de_24_5kg_cobra_300(): void
+    {
+        // ceil(24.5 - 23) = ceil(1.5) = 2 kg -> 2 * 150 = 300
+        $this->assertSame(300.0, $this->equipajeXXXXXXXX([['weight_kg' => 24.5]])['cost']);
+    }
+
+    public function test_equipaje_segunda_maleta_economy_cobra_800(): void
+    {
+        $resultado = $this->equipajeXXXXXXXX([['weight_kg' => 20], ['weight_kg' => 20]], 'Economy');
+
+        $this->assertSame(0.0, $resultado['breakdown'][0]['cost']);
+        $this->assertSame(800.0, $resultado['breakdown'][1]['cost']);
     }
 }
