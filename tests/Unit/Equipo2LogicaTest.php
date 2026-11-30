@@ -307,4 +307,43 @@ class Equipo2LogicaTest extends TestCase
         );
         $this->assertSame([], $resultado['requisitos_faltantes']);
     }
+
+    // ======================================================
+    // PRUEBAS DE RAÚL DORAY
+    // Matrícula: 23150333
+    // ======================================================
+
+    // Valor límite: con 41 personas el laboratorio ya no es adecuado,
+    // aunque la capacidad alcance. El único motivo debe ser el límite del tipo.
+    public function test_un_laboratorio_no_admite_cuarenta_y_un_personas_aunque_quepan(): void
+    {
+        $resultado = $this->evaluar($this->datos([
+            'tipo_espacio' => 'laboratorio',
+            'personas' => 41,
+            'espacio' => ['capacidad' => 41],
+        ]));
+
+        $this->assertSame('NO_ADECUADO', $resultado['dictamen']);
+        $this->assertCount(1, $resultado['requisitos_faltantes']);
+        $this->assertStringContainsString('hasta 40 personas', $resultado['requisitos_faltantes'][0]);
+    }
+
+    // Regla de negocio: un auditorio no sirve para actividades con
+    // computadoras, aunque tenga suficientes; deben hacerse en un laboratorio.
+    public function test_un_auditorio_no_es_adecuado_para_actividades_con_computadoras(): void
+    {
+        $resultado = $this->evaluar($this->datos([
+            'tipo_espacio' => 'auditorio',
+            'requiere_computadoras' => true,
+            'espacio' => ['computadoras_disponibles' => 30],
+        ]));
+
+        $this->assertSame('NO_ADECUADO', $resultado['dictamen']);
+        $this->assertContains(
+            'Computadoras suficientes: 30 para 30 asistentes.',
+            $resultado['requisitos_cumplidos']
+        );
+        $this->assertCount(1, $resultado['requisitos_faltantes']);
+        $this->assertStringContainsString('deben realizarse en un laboratorio', $resultado['requisitos_faltantes'][0]);
+    }
 }
