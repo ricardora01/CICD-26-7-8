@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Http\Controllers\Equipo3Controller;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -96,5 +97,44 @@ class Equipo3LogicaTest extends TestCase
         (new Equipo3Controller)->procesarVuelo(
             Request::create('/validar-vuelo', 'POST', $payload)
         );
+    // ---- Pruebas de 22151242: Módulo 1 (conexiones) ----
+
+    /**
+     * @param  array<int, array<string, string>>  $segments
+     */
+    private function conexiones22151242(array $segments): void
+    {
+        $metodo = new ReflectionMethod(Equipo3Controller::class, 'validarConexiones');
+        $metodo->invoke(new Equipo3Controller, $segments);
+    }
+
+    /**
+     * @return array<int, array<string, string>>
+     */
+    private function dosVuelos22151242(string $salidaSegundo): array
+    {
+        return [
+            ['origin' => 'MEX', 'destination' => 'GDL', 'departure_time' => '2026-12-20 08:00:00', 'arrival_time' => '2026-12-20 10:00:00', 'type' => 'National'],
+            ['origin' => 'GDL', 'destination' => 'MTY', 'departure_time' => $salidaSegundo, 'arrival_time' => '2026-12-20 23:00:00', 'type' => 'National'],
+        ];
+    }
+
+    public function test_conexiones_acepta_45_minutos_sin_lanzar_error(): void
+    {
+        $this->conexiones22151242($this->dosVuelos22151242('2026-12-20 10:45:00'));
+
+        // Si el método hubiera rechazado la conexión, habría lanzado una excepción antes de llegar aquí.
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_conexiones_rechaza_44_minutos_con_400(): void
+    {
+        try {
+            $this->conexiones22151242($this->dosVuelos22151242('2026-12-20 10:44:00'));
+            $this->fail('Se esperaba que la conexión de 44 minutos fuera rechazada.');
+        } catch (HttpResponseException $e) {
+            $this->assertSame(400, $e->getResponse()->getStatusCode());
+            $this->assertStringContainsString('Tiempo actual: 44 min', (string) $e->getResponse()->getContent());
+        }
     }
 }
