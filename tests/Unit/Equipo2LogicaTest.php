@@ -287,4 +287,24 @@ class Equipo2LogicaTest extends TestCase
         $this->assertContains('El espacio es accesible.', $resultado['requisitos_cumplidos']);
         $this->assertSame([], $resultado['requisitos_faltantes']);
     }
+
+    // Comprueba que un laboratorio admite exactamente su límite de 40 personas.
+    public function test_un_laboratorio_admite_exactamente_cuarenta_personas(): void
+    {
+        $resultado = $this->evaluar($this->datos([
+            'tipo_espacio' => 'laboratorio',
+            'personas' => 40,
+            'espacio' => [
+                'capacidad' => 40,
+                'computadoras_disponibles' => 0,
+            ],
+        ]));
+
+        $this->assertSame('ADECUADO', $resultado['dictamen']);
+        $this->assertContains(
+            'Un espacio tipo laboratorio es adecuado para 40 personas.',
+            $resultado['requisitos_cumplidos']
+        );
+        $this->assertSame([], $resultado['requisitos_faltantes']);
+    }
 }
