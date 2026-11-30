@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Equipo1Controller;
 use App\Http\Controllers\OperationsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -16,3 +17,8 @@ Route::post('/equipo-2/evaluar-espacio', [
     OperationsController::class,
     'evaluarEspacio',
 ])->middleware('throttle:30,1');
+
+Route::post('/equipo-1/evaluar-riesgos', [
+    Equipo1Controller::class,
+    'evaluate',
+]);
