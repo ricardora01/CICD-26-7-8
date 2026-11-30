@@ -16,7 +16,6 @@ class Equipo3LogicaTest extends TestCase
      */
     public function test_ejemplo_logica(): void
     {
-
         $this->assertTrue(true);
     }
 
@@ -146,7 +145,7 @@ class Equipo3LogicaTest extends TestCase
      * @param  array<int, array<string, mixed>>  $maletas
      * @return array{cost: float, breakdown: list<array<string, mixed>>}
      */
-    private function equipajeXXXXXXXX(array $maletas, string $clase = 'Economy'): array
+    private function equipaje22151161(array $maletas, string $clase = 'Economy'): array
     {
         $metodo = new ReflectionMethod(Equipo3Controller::class, 'calcularEquipaje');
 
@@ -156,12 +155,12 @@ class Equipo3LogicaTest extends TestCase
     public function test_equipaje_maleta_de_24_5kg_cobra_300(): void
     {
         // ceil(24.5 - 23) = ceil(1.5) = 2 kg -> 2 * 150 = 300
-        $this->assertSame(300.0, $this->equipajeXXXXXXXX([['weight_kg' => 24.5]])['cost']);
+        $this->assertSame(300.0, $this->equipaje22151161([['weight_kg' => 24.5]])['cost']);
     }
 
     public function test_equipaje_segunda_maleta_economy_cobra_800(): void
     {
-        $resultado = $this->equipajeXXXXXXXX([['weight_kg' => 20], ['weight_kg' => 20]], 'Economy');
+        $resultado = $this->equipaje22151161([['weight_kg' => 20], ['weight_kg' => 20]], 'Economy');
 
         $this->assertSame(0.0, $resultado['breakdown'][0]['cost']);
         $this->assertSame(800.0, $resultado['breakdown'][1]['cost']);
