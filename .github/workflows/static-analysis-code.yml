@@ -1,10 +1,8 @@
 name: Static Code Review
 
 on:
-  push:
-    branches: [ "main", "develop" ]
   pull_request:
-    branches: [ "main", "develop" ]
+   branches: ["develop" ]
 
 jobs:
   static-analysis:
