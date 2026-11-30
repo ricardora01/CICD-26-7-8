@@ -263,4 +263,31 @@ class Equipo2ApiTest extends TestCase
             ->assertJsonValidationErrors(['personas' => 'personas debe ser un número entero.'])
             ->assertJsonMissingPath('dictamen');
     }
+
+    // ======================================================
+    // PRUEBAS DE RAÚL DORAY
+    // Matrícula: 23150333
+    // ======================================================
+
+    // Entrada inválida: un número con decimales no es un número
+    // entero de personas, así que se rechaza sin dar dictamen.
+    public function test_personas_con_decimales_es_rechazado_con_422(): void
+    {
+        $this->postJson(self::URL, $this->datos(['personas' => 25.5]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['personas'])
+            ->assertJsonMissingPath('dictamen');
+    }
+
+    // Abuso: no se permiten campos extra dentro del objeto espacio
+    // (solo capacidad, tiene_proyector, computadoras_disponibles y es_accesible).
+    public function test_campo_extra_dentro_de_espacio_es_rechazado_con_422(): void
+    {
+        $this->postJson(self::URL, $this->datos([
+            'espacio' => ['precio' => 100],
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['espacio'])
+            ->assertJsonMissingPath('dictamen');
+    }
 }
