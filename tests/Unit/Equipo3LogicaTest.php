@@ -3,9 +3,9 @@
 namespace Tests\Unit;
 
 use App\Http\Controllers\Equipo3Controller;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -16,7 +16,6 @@ class Equipo3LogicaTest extends TestCase
      */
     public function test_ejemplo_logica(): void
     {
-
         $this->assertTrue(true);
     }
 
@@ -97,6 +96,8 @@ class Equipo3LogicaTest extends TestCase
         (new Equipo3Controller)->procesarVuelo(
             Request::create('/validar-vuelo', 'POST', $payload)
         );
+    } // <--- ESTA LLAVE ERA LA QUE FALTABA
+
     // ---- Pruebas de 22151242: Módulo 1 (conexiones) ----
 
     /**
