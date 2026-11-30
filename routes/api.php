@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Equipo1Controller;
 use App\Http\Controllers\Equipo5Controller;
 use App\Http\Controllers\OperationsController;
 use Illuminate\Http\Request;
@@ -12,6 +13,11 @@ Route::get('/user', function (Request $request) {
 Route::get('/generate-password', [
     OperationsController::class,
     'generate',
+]);
+
+Route::post('/equipo-1/evaluar-riesgos', [
+    Equipo1Controller::class,
+    'evaluate',
 ]);
 
 Route::post('/equipo-5/evaluar-beca', [Equipo5Controller::class, 'evaluar']);
