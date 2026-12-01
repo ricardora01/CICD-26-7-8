@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Equipo3Controller; // Import controller equipo 3
-use App\Http\Controllers\Equipo1Controller;
+use App\Http\Controllers\Equipo1Controller; // Import controller equipo 3
+use App\Http\Controllers\Equipo3Controller;
 use App\Http\Controllers\OperationsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
