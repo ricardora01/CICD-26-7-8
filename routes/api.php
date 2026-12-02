@@ -3,8 +3,8 @@
 use App\Http\Controllers\Equipo1Controller;
 use App\Http\Controllers\Equipo3Controller; // Import controller equipo 3
 use App\Http\Controllers\Equipo4Controller;
-use App\Http\Controllers\Equipo6Controller;
 use App\Http\Controllers\Equipo5Controller;
+use App\Http\Controllers\Equipo6Controller;
 use App\Http\Controllers\OperationsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
