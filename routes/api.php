@@ -4,6 +4,7 @@ use App\Http\Controllers\Equipo1Controller;
 use App\Http\Controllers\Equipo3Controller; // Import controller equipo 3
 use App\Http\Controllers\Equipo4Controller;
 use App\Http\Controllers\Equipo6Controller;
+use App\Http\Controllers\Equipo5Controller;
 use App\Http\Controllers\OperationsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -31,3 +32,4 @@ Route::post('/equipo-4/evaluar-reinscripcion', [Equipo4Controller::class, 'evalu
 // Equipo 6 — Evaluador de calificaciones por unidades
 Route::post('/equipo-6/procesar', [Equipo6Controller::class, 'procesar']);
 Route::match(['get', 'put', 'patch', 'delete'], '/equipo-6/procesar', [Equipo6Controller::class, 'metodoNoPermitido']);
+Route::post('/equipo-5/evaluar-beca', [Equipo5Controller::class, 'evaluar']);
