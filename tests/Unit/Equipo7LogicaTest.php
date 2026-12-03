@@ -81,7 +81,7 @@ class Equipo7LogicaTest extends TestCase
         $this->assertEquals(0.0, $resultado['resumen']['horas_muertas_totales']);
     }
 
-    // 22151231
+    // 22151139
     public function test_detecta_traslape_entre_dos_materias_el_mismo_dia(): void
     {
         $materias = [

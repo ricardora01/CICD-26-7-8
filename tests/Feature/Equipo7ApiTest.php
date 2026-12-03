@@ -104,7 +104,7 @@ class Equipo7ApiTest extends TestCase
             ->assertStatus(405);
     }
 
-    // 22151231
+    // 22151139
     public function test_endpoint_rechaza_carga_sin_materia_obligatoria_y_exceso_de_optativas(): void
     {
         $payload = [
