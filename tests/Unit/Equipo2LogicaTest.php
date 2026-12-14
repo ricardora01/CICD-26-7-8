@@ -38,9 +38,8 @@ class Equipo2LogicaTest extends TestCase
             'evaluar'
         );
 
-        return $metodo->invoke(new OperationsController(), $datos);
+        return $metodo->invoke(new OperationsController, $datos);
     }
-
 
     // ======================================================
     // PRUEBAS DE EDSON MARTÍNEZ
@@ -146,7 +145,6 @@ class Equipo2LogicaTest extends TestCase
             $resultado['requisitos_faltantes'][0]
         );
     }
-
 
     // ======================================================
     // PRUEBAS DEL COMPAÑERO

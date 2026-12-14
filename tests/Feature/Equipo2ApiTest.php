@@ -30,7 +30,6 @@ class Equipo2ApiTest extends TestCase
         ], $cambios);
     }
 
-
     // ======================================================
     // PRUEBAS DE EDSON MARTÍNEZ
     // Matrícula: 23150331
@@ -137,7 +136,6 @@ class Equipo2ApiTest extends TestCase
         $this->postJson(self::URL, $datos)
             ->assertStatus(422);
     }
-
 
     // ======================================================
     // PRUEBAS DEL COMPAÑERO
