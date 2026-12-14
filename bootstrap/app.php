@@ -33,7 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 default => 'Ocurrió un error al procesar la solicitud.',
             };
 
-            return response()->json(['message' => $mensaje], $status);
+            $headers = $e instanceof HttpExceptionInterface ? $e->getHeaders() : [];
+
+            return response()->json(['message' => $mensaje], $status, $headers);
         });
         //
     })->create();
